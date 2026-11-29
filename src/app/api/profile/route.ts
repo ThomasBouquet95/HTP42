@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
-import { updateMemberProfile } from "@/lib/airtable";
+import { requirePartnerTierSession } from "@/lib/auth";
+import { updateMemberProfile, memberSelfView } from "@/lib/airtable";
 import { apiError, zodMessage } from "@/lib/errors";
 
 // All profile fields are optional in the payload. The two flows that hit this
@@ -30,7 +30,7 @@ const schema = z.object({
 });
 
 export async function PUT(request: Request) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   const body = await request.json().catch(() => null);
@@ -47,7 +47,7 @@ export async function PUT(request: Request) {
   try {
     const updated = await updateMemberProfile(session.sub, input);
     if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json({ member: updated });
+    return NextResponse.json({ member: updated ? memberSelfView(updated) : updated });
   } catch (e) {
     return apiError(e, "update your profile");
   }

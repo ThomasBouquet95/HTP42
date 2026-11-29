@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { isAdmin } from "@/lib/session";
 import {
   deleteChatMessage,
@@ -44,7 +44,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string; msgId: string }> },
 ) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id, msgId } = await params;
   const auth = await loadAndAuth(msgId, id, session.sub, isAdmin(session), "edit");
@@ -65,7 +65,7 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string; msgId: string }> },
 ) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id, msgId } = await params;
   const auth = await loadAndAuth(msgId, id, session.sub, isAdmin(session), "delete");

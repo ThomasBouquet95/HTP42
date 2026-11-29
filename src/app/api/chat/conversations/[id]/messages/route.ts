@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import {
   getConversation,
   getConversationMemberIdsCached,
@@ -14,7 +14,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id } = await params;
   // Read path uses a short-lived membership cache: with a 3 s message poll
@@ -37,7 +37,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id } = await params;
   // Writes always re-read the conversation membership uncached, so a member

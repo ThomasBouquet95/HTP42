@@ -68,6 +68,13 @@ export async function POST(request: Request) {
     );
   }
 
+  // Check the file really is a PDF before anything is written, so a bad
+  // upload can't leave an invoice and a payment behind with no document.
+  const pdfBuffer = Buffer.from(await file.arrayBuffer());
+  if (!hasPdfSignature(pdfBuffer)) {
+    return NextResponse.json({ error: "That file isn't a valid PDF." }, { status: 400 });
+  }
+
   // Resolve and authorise: the staffing must belong to the submitting member.
   // We pull the member's own staffings rather than trusting a free-form id —
   // this enforces "users only see/invoice against their own staffing".
@@ -207,11 +214,7 @@ export async function POST(request: Request) {
 
   // 2) Upload the PDF directly to the new record's PDF field.
   try {
-    const buf = Buffer.from(await file.arrayBuffer());
-    if (!hasPdfSignature(buf)) {
-      return NextResponse.json({ error: "That file isn't a valid PDF." }, { status: 400 });
-    }
-    const base64 = buf.toString("base64");
+    const base64 = pdfBuffer.toString("base64");
     const filename = file.name || `invoice-${invoiceId}.pdf`;
     await attachInvoicePdf(invoiceId, filename, base64);
 

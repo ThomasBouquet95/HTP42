@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
-import { uploadMemberAttachment, clearMemberAttachment } from "@/lib/airtable";
+import { invalidateLiveAccess, requirePartnerTierSession } from "@/lib/auth";
+import { uploadMemberAttachment, clearMemberAttachment, memberSelfView } from "@/lib/airtable";
 import { hasImageSignature } from "@/lib/file-signatures";
 import { apiError } from "@/lib/errors";
 
@@ -10,7 +10,7 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   const form = await request.formData().catch(() => null);
@@ -39,18 +39,20 @@ export async function POST(request: Request) {
       file.type,
       base64,
     );
-    return NextResponse.json({ member: updated });
+    invalidateLiveAccess(); // the sidebar photo comes from that lookup
+    return NextResponse.json({ member: updated ? memberSelfView(updated) : updated });
   } catch (e) {
     return apiError(e, "upload your photo");
   }
 }
 
 export async function DELETE() {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   try {
     const updated = await clearMemberAttachment(session.sub, "photo");
-    return NextResponse.json({ member: updated });
+    invalidateLiveAccess(); // the sidebar photo comes from that lookup
+    return NextResponse.json({ member: updated ? memberSelfView(updated) : updated });
   } catch (e) {
     return apiError(e, "remove your photo");
   }

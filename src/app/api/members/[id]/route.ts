@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canAccessPartnerTier } from "@/lib/session";
 import { getMemberById } from "@/lib/airtable";
 
 // Public-ish member directory entry. Available to any signed-in member so
@@ -11,6 +12,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const m = await getMemberById(id);
   if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // Members get the contact card only. The CV and the legal entity are for
+  // the partner tier (who already see them in the Partner network view).
+  const full = canAccessPartnerTier(session.role) || m.id === session.sub;
   return NextResponse.json({
     member: {
       id: m.id,
@@ -22,10 +26,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       status: m.status,
       country: m.country,
       phone: m.phone,
-      legalEntity: m.legalEntity,
+      legalEntity: full ? m.legalEntity : "",
       introduction: m.introduction,
       photoUrl: m.photo?.thumbUrl ?? m.photo?.url ?? null,
-      cv: m.cv ? { url: m.cv.url, filename: m.cv.filename } : null,
+      cv: full && m.cv ? { url: m.cv.url, filename: m.cv.filename } : null,
     },
   });
 }

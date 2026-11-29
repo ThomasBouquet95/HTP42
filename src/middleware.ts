@@ -3,10 +3,18 @@ import { jwtVerify } from "jose";
 import { canAccessPartnerTier, isAdminRoleName } from "@/lib/session";
 
 const PUBLIC_PATHS = ["/login", "/api/auth/signin", "/api/auth/callback"];
-const ADMIN_PATH_PREFIXES = ["/admin", "/api/admin"];
-// Partner-tier areas: the Partner page, Tasks and Profile (+ their APIs). Open
-// to Admin and Partner; Members (Home + Projects only) are kept out.
-const PARTNER_PATH_PREFIXES = ["/partner", "/tasks", "/profile", "/api/tasks", "/api/profile"];
+const ADMIN_PATH_PREFIXES = ["/admin", "/print", "/api/admin", "/api/support-tickets"];
+// Partner-tier areas: the Partner page, Tasks, Profile and Chat (+ their APIs).
+// Open to Admin and Partner; Members (Home + Projects only) are kept out.
+const PARTNER_PATH_PREFIXES = [
+  "/partner",
+  "/tasks",
+  "/profile",
+  "/chat",
+  "/api/tasks",
+  "/api/profile",
+  "/api/chat",
+];
 // Admin API subtrees the Partner workspace needs (candidates + opportunities
 // editing). Partner-tier is allowed through to these; the routes themselves
 // re-gate with requirePartnerTierSession. Everything else under /api/admin
@@ -112,10 +120,21 @@ export const config = {
     "/tasks/:path*",
     "/partner/:path*",
     "/admin/:path*",
+    "/chat/:path*",
+    "/print/:path*",
     "/api/staffings/:path*",
     "/api/timesheets/:path*",
     "/api/profile/:path*",
     "/api/tasks/:path*",
     "/api/admin/:path*",
+    // Every other signed-in API. Each route checks the session itself; listing
+    // them here means a request without a valid cookie never reaches the code.
+    "/api/chat/:path*",
+    "/api/invoices/:path*",
+    "/api/members/:path*",
+    "/api/projects/:path*",
+    "/api/founder-earnings/:path*",
+    "/api/fx-rate/:path*",
+    "/api/support-tickets/:path*",
   ],
 };

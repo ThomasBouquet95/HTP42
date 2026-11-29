@@ -202,6 +202,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (existing.status === "Deleted") {
       return NextResponse.json({ error: "Timesheet is already deleted." }, { status: 409 });
     }
+    // An approved (or already billed) week is a finance record: a member can't
+    // remove it on their own. An admin can still change it from the admin side.
+    if (!["Draft", "Submitted", "Rejected", "Cancelled"].includes(existing.status)) {
+      return NextResponse.json(
+        { error: "An approved timesheet can't be deleted. Ask an admin if it needs to change." },
+        { status: 409 },
+      );
+    }
     await updateTimesheetStatus(id, "Deleted");
     return NextResponse.json({ ok: true });
   } catch (e) {

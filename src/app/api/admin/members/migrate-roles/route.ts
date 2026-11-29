@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminSession } from "@/lib/auth";
+import { invalidateLiveAccess, requireAdminSession } from "@/lib/auth";
 import { migrateMemberRoles } from "@/lib/airtable";
 import { apiError, zodMessage } from "@/lib/errors";
 
@@ -15,6 +15,7 @@ const schema = z.object({ confirm: z.literal("MIGRATE-MEMBER-ROLES") });
 export async function POST(request: Request) {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  invalidateLiveAccess();
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);

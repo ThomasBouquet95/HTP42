@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
-import { uploadMemberAttachment, clearMemberAttachment } from "@/lib/airtable";
+import { requirePartnerTierSession } from "@/lib/auth";
+import { uploadMemberAttachment, clearMemberAttachment, memberSelfView } from "@/lib/airtable";
 import { hasPdfSignature, hasWordSignature } from "@/lib/file-signatures";
 import { apiError } from "@/lib/errors";
 
@@ -14,7 +14,7 @@ const ALLOWED_TYPES = [
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   const form = await request.formData().catch(() => null);
@@ -46,18 +46,18 @@ export async function POST(request: Request) {
       file.type,
       base64,
     );
-    return NextResponse.json({ member: updated });
+    return NextResponse.json({ member: updated ? memberSelfView(updated) : updated });
   } catch (e) {
     return apiError(e, "replace your CV");
   }
 }
 
 export async function DELETE() {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   try {
     const updated = await clearMemberAttachment(session.sub, "cv");
-    return NextResponse.json({ member: updated });
+    return NextResponse.json({ member: updated ? memberSelfView(updated) : updated });
   } catch (e) {
     return apiError(e, "remove your CV");
   }

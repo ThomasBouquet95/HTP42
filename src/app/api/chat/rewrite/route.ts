@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
-import { getSession } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 export const runtime = "nodejs";
@@ -28,7 +28,7 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   if (!env.anthropicApiKey) {

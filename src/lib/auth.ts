@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "./env";
@@ -90,42 +91,92 @@ export async function endSession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+// Live access check. A signed cookie lasts 7 days, so on its own it would keep
+// working after a member is deactivated or demoted. Every session read
+// therefore confirms the member is still active and takes the role from the
+// live record. The answer is remembered per server instance for a short time,
+// so this costs at most one small Airtable read per user per 30 seconds rather
+// than one per request.
+type LiveAccess = { active: boolean; role: string; photoUrl: string | null };
+const LIVE_ACCESS_TTL_MS = 30_000;
+const liveAccessCache = new Map<string, { at: number; value: LiveAccess }>();
+
+// Returns null only when the lookup failed and nothing is remembered.
+async function liveAccess(email: string): Promise<LiveAccess | null> {
+  const key = email.trim().toLowerCase();
+  if (!key) return null;
+  const hit = liveAccessCache.get(key);
+  if (hit && Date.now() - hit.at < LIVE_ACCESS_TTL_MS) return hit.value;
+  try {
+    const member = await findActiveMemberByEmail(key);
+    const value: LiveAccess = {
+      active: !!member,
+      role: member?.role || "",
+      photoUrl: member?.photo?.thumbUrl ?? member?.photo?.url ?? null,
+    };
+    liveAccessCache.set(key, { at: Date.now(), value });
+    return value;
+  } catch (e) {
+    console.error("live access check failed:", e);
+    return hit?.value ?? null;
+  }
+}
+
+// The signed-in member's current photo for the sidebar, from the same
+// remembered lookup (so the sidebar adds no read of its own).
+export async function livePhotoUrl(email: string): Promise<string | null> {
+  return (await liveAccess(email))?.photoUrl ?? null;
+}
+
+// Call after changing a member's role or status so the change applies on the
+// next request instead of after the short cache window.
+export function invalidateLiveAccess(): void {
+  liveAccessCache.clear();
+}
+
+// cache(): layouts, pages and guards all read the session during one request;
+// they share a single verification.
+export const getSession = cache(async function getSession(): Promise<SessionPayload | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const payload = await verify<SessionPayload>(token);
   if (!payload?.memberCode || !payload.sub) return null;
   // Older sessions (pre-role) won't have role set. Treat as empty string.
-  return { ...payload, role: payload.role ?? "" };
-}
+  const session = { ...payload, role: payload.role ?? "" };
+  if (!session.email) return session;
+  const live = await liveAccess(session.email);
+  // Lookup unavailable and nothing remembered: keep the signed claims so an
+  // Airtable blip doesn't sign everyone out. Admin and partner gates below
+  // still refuse in that case.
+  if (!live) return session;
+  if (!live.active) return null;
+  return { ...session, role: live.role };
+});
 
 // Server-side admin re-verification: trust the JWT claim AND also re-check the
 // live Airtable role so a demoted member loses access even before their
 // cookie expires. Callers get null if the session isn't admin or has lapsed.
 export async function requireAdminSession(): Promise<SessionPayload | null> {
   const session = await getSession();
-  if (!session) return null;
-  if (!isAdminRoleName(session.role)) return null;
-  // Re-check the LIVE Airtable role so a demoted member loses access before
-  // their cookie expires.
-  const member = await findActiveMemberByEmail(session.email);
-  if (!member) return null;
-  if (!isAdminRoleName(member.role)) return null;
-  return { ...session, role: member.role };
+  if (!session?.email) return null;
+  // getSession already carries the live role; insist that the live check
+  // actually answered, so admin access fails closed when it could not.
+  const live = await liveAccess(session.email);
+  if (!live?.active || !isAdminRoleName(live.role)) return null;
+  return { ...session, role: live.role };
 }
 
 // Partner-tier gate for the Partner workspace's data routes (candidates,
-// opportunities). Returns the session if the caller is Admin or Partner — with
-// a live Airtable re-check so a demoted user loses access before their cookie
-// expires — else null. Admins qualify (they're partner-tier too).
+// opportunities) and pages. Returns the session if the caller is Admin or
+// Partner on the live record, else null. Admins qualify (they're partner-tier
+// too).
 export async function requirePartnerTierSession(): Promise<SessionPayload | null> {
   const session = await getSession();
-  if (!session) return null;
-  if (!canAccessPartnerTier(session.role)) return null;
-  const member = await findActiveMemberByEmail(session.email);
-  if (!member || !canAccessPartnerTier(member.role)) return null;
-  return { ...session, role: member.role };
+  if (!session?.email) return null;
+  const live = await liveAccess(session.email);
+  if (!live?.active || !canAccessPartnerTier(live.role)) return null;
+  return { ...session, role: live.role };
 }
 
 // Page-level admin gate: admin session AND the live role has `view` on the

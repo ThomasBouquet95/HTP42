@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminAction } from "@/lib/auth";
+import { invalidateLiveAccess, requireAdminAction } from "@/lib/auth";
 import { apiError, zodMessage } from "@/lib/errors";
 import {
   adminDeleteMember,
@@ -33,6 +33,8 @@ export async function PATCH(
 ) {
   const session = await requireAdminAction("members", "edit");
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Role or status may change here: apply it to open sessions right away.
+  invalidateLiveAccess();
   const { id } = await params;
   const body = await request.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
@@ -103,6 +105,8 @@ const schema = z.object({
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdminAction("members", "edit");
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Role or status may change here: apply it to open sessions right away.
+  invalidateLiveAccess();
 
   const { id } = await params;
   const body = await request.json().catch(() => null);
@@ -184,6 +188,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdminAction("members", "edit");
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Role or status may change here: apply it to open sessions right away.
+  invalidateLiveAccess();
 
   const { id } = await params;
   if (id === session.sub) {

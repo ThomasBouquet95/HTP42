@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { apiError, zodMessage } from "@/lib/errors";
 import {
   createTask,
@@ -31,14 +31,14 @@ const createSchema = z.object({
 });
 
 export async function GET() {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const tasks = await listTasksVisibleTo(session.sub, session.memberCode);
   return NextResponse.json({ tasks });
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   const body = await request.json().catch(() => null);

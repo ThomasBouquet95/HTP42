@@ -10,11 +10,148 @@ import type { ExtractedInvoice } from "./invoice-extract";
 type AirtableBase = ReturnType<Airtable["base"]>;
 
 let _base: AirtableBase | null = null;
-function base(tableName: string) {
+function rawBase(tableName: string) {
   if (!_base) {
     _base = new Airtable({ apiKey: env.airtablePat }).base(env.airtableBaseId);
   }
   return _base(tableName);
+}
+
+// ---------------------------------------------------------------------------
+// Read sharing
+// ---------------------------------------------------------------------------
+// Airtable allows five requests a second per base, and a page used to make up
+// to fourteen. Two layers cut that down:
+//
+//  1. Within one page render, identical reads (same table, same query) are
+//     made once and shared.
+//  2. The three reference lists nearly every page needs (members, projects,
+//     clients) are kept in Next's shared data cache for up to a minute and
+//     dropped the moment the app writes to their table, from any server
+//     instance. Volatile data (timesheets, payments, invoices) is never kept.
+
+// Tables whose full list is kept across requests, with the cache tag to drop.
+const SHARED_TABLE_TAGS: Record<string, string> = {
+  "Network Members": "htp42-members",
+  Projects: "htp42-projects",
+  Clients: "htp42-clients",
+};
+// A new deployment never reads a previous deployment's cached shapes.
+const CACHE_BUILD = process.env.VERCEL_GIT_COMMIT_SHA || "local";
+const SHARED_LIST_TTL_SECONDS = 60;
+
+// next/cache is loaded on first use rather than imported at the top: this file
+// also supplies types and constants to browser components, and a top-level
+// import of the server cache API is refused in that bundle.
+type NextCache = typeof import("next/cache");
+let nextCache: NextCache | null = null;
+async function loadNextCache(): Promise<NextCache> {
+  if (!nextCache) nextCache = await import("next/cache");
+  return nextCache;
+}
+
+function sharedList<T>(key: string, table: string, load: () => Promise<T>): () => Promise<T> {
+  let cached: (() => Promise<T>) | null = null;
+  return async () => {
+    try {
+      if (!cached) {
+        const { unstable_cache } = await loadNextCache();
+        cached = unstable_cache(load, ["htp42", CACHE_BUILD, key], {
+          tags: [SHARED_TABLE_TAGS[table]],
+          revalidate: SHARED_LIST_TTL_SECONDS,
+        });
+      }
+      return await cached();
+    } catch {
+      // Outside a Next request (scripts, tests) there is no data cache.
+      return load();
+    }
+  };
+}
+
+function dropSharedTable(table: string): void {
+  const tag = SHARED_TABLE_TAGS[table];
+  if (!tag) return;
+  const drop = (c: NextCache) => {
+    try {
+      c.revalidateTag(tag);
+    } catch {
+      // Not allowed while a page is rendering; the one-minute lifetime covers it.
+    }
+  };
+  if (nextCache) drop(nextCache);
+  else loadNextCache().then(drop, () => {});
+}
+
+// Reads already made during the current page render.
+const requestReads = cache(() => new Map<string, Promise<unknown>>());
+
+const WRITE_METHODS = new Set(["update", "create", "destroy", "replace"]);
+type AnyFn = (...a: unknown[]) => unknown;
+
+// Table accessor: every read and write in this file goes through here.
+function base(tableName: string) {
+  return tableAccess(tableName, true);
+}
+// Same table without the write hook. For presence and sign-in counters, which
+// fire constantly and change nothing the shared lists show.
+function quietBase(tableName: string) {
+  return tableAccess(tableName, false);
+}
+
+function tableAccess(tableName: string, announceWrites: boolean) {
+  const table = rawBase(tableName);
+  return new Proxy(table, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target) as unknown;
+      if (typeof value !== "function" || typeof prop !== "string") return value;
+
+      if (WRITE_METHODS.has(prop)) {
+        return (...args: unknown[]) => {
+          const out = (value as AnyFn).apply(target, args);
+          if (!announceWrites) return out;
+          const drop = () => {
+            requestReads().clear();
+            dropSharedTable(tableName);
+          };
+          drop();
+          Promise.resolve(out).then(drop, () => {});
+          return out;
+        };
+      }
+
+      if (prop === "select") {
+        return (params?: unknown) => {
+          const query = (value as AnyFn).call(target, params) as object;
+          const key = `${tableName}|${JSON.stringify(params ?? {})}`;
+          return new Proxy(query, {
+            get(q, qProp) {
+              const qValue = Reflect.get(q, qProp, q) as unknown;
+              if (typeof qValue !== "function") return qValue;
+              if (qProp !== "all" && qProp !== "firstPage") return (qValue as AnyFn).bind(q);
+              return (...args: unknown[]) => {
+                // Callback style is never shared.
+                if (args.length > 0) return (qValue as AnyFn).apply(q, args);
+                const reads = requestReads();
+                const k = `${key}|${String(qProp)}`;
+                let pending = reads.get(k) as Promise<unknown[]> | undefined;
+                if (!pending) {
+                  pending = (qValue as AnyFn).apply(q, []) as Promise<unknown[]>;
+                  reads.set(k, pending);
+                  pending.catch(() => reads.delete(k));
+                }
+                // Each caller gets its own array, so sorting one in place can
+                // never reorder another caller's rows.
+                return pending.then((rows) => rows.slice());
+              };
+            },
+          });
+        };
+      }
+
+      return (value as AnyFn).bind(target);
+    },
+  });
 }
 
 export const TABLES = {
@@ -776,6 +913,19 @@ export type MemberRecord = {
   onePager: AttachmentRef | null;
 };
 
+// What a member may see of their own record. The availability follow-up
+// (status, last check, comment) is written by the HTP42 team about the member,
+// so it is blanked before the record reaches that member's browser.
+export function memberSelfView(m: MemberRecord): MemberRecord {
+  return {
+    ...m,
+    availability: "",
+    availabilityStatus: "",
+    lastAvailabilityCheck: "",
+    availabilityComment: "",
+  };
+}
+
 // A Yes/No provisioning flag stored as a multi-select ("" = not set).
 export type YesNo = "Yes" | "No" | "";
 export const YES_NO_OPTIONS: YesNo[] = ["Yes", "No"];
@@ -1501,17 +1651,19 @@ function refCacheInvalidate(key: string): void {
   _refTtl.delete(key);
 }
 
+const loadAllMembersShared = sharedList("allMembers", "Network Members", async () => {
+  const records = await base(TABLES.networkMembers)
+    .select({
+      sort: [{ field: FIELDS.networkMembers.memberCode, direction: "asc" }],
+    })
+    .all();
+  return records.map(memberAdminFromRecord);
+});
+
 export const listAllMembers = cache(async function listAllMembers(): Promise<
   MemberAdminRecord[]
 > {
-  return refCache("allMembers", REF_TTL_MS, async () => {
-    const records = await base(TABLES.networkMembers)
-      .select({
-        sort: [{ field: FIELDS.networkMembers.memberCode, direction: "asc" }],
-      })
-      .all();
-    return records.map(memberAdminFromRecord);
-  });
+  return loadAllMembersShared();
 });
 
 export type SignInActivity = {
@@ -1615,10 +1767,10 @@ function pruneActivityLog(
 // Airtable hiccup to block someone from signing in.
 export async function recordSignIn(memberRecordId: string): Promise<void> {
   try {
-    const r = await base(TABLES.networkMembers).find(memberRecordId);
+    const r = await quietBase(TABLES.networkMembers).find(memberRecordId);
     const current = num(r, FIELDS.networkMembers.signInCount);
     const now = new Date().toISOString();
-    await base(TABLES.networkMembers).update([
+    await quietBase(TABLES.networkMembers).update([
       {
         id: memberRecordId,
         fields: {
@@ -1697,7 +1849,7 @@ async function bumpMemberActivityDay(
   try {
     const ok = await ensureMemberActivityLogField();
     if (!ok) return;
-    const r = await base(TABLES.networkMembers).find(memberRecordId);
+    const r = await quietBase(TABLES.networkMembers).find(memberRecordId);
     const log = parseActivityLog(
       r.get(FIELDS.networkMembers.activityLog) as string | undefined,
     );
@@ -1712,7 +1864,7 @@ async function bumpMemberActivityDay(
       log[day] = 1;
     }
     const pruned = pruneActivityLog(log, 60, nowMs);
-    await base(TABLES.networkMembers).update([
+    await quietBase(TABLES.networkMembers).update([
       {
         id: memberRecordId,
         fields: { [FIELDS.networkMembers.activityLog]: JSON.stringify(pruned) },
@@ -1740,7 +1892,7 @@ export async function recordHeartbeat(
   if (prev !== undefined && now - prev < minIntervalMs) return;
   lastActivityMemoryCache.set(memberRecordId, now);
   try {
-    await base(TABLES.networkMembers).update([
+    await quietBase(TABLES.networkMembers).update([
       {
         id: memberRecordId,
         fields: {
@@ -2805,12 +2957,16 @@ function clientFromRecord(r: AirtableRecord<FieldSet>): ClientRecord {
   };
 }
 
-export const listClients = cache(async function listClients(): Promise<ClientRecord[]> {
+const loadClientsShared = sharedList("clients", "Clients", async () => {
   await ensureClientsSchema();
   const records = await base(TABLES.clients)
     .select({ sort: [{ field: FIELDS.clients.clientCode, direction: "asc" }] })
     .all();
   return records.map(clientFromRecord);
+});
+
+export const listClients = cache(async function listClients(): Promise<ClientRecord[]> {
+  return loadClientsShared();
 });
 
 export async function getClientById(recordId: string): Promise<ClientRecord | null> {
@@ -3036,11 +3192,15 @@ function projectFromRecord(r: AirtableRecord<FieldSet>): ProjectRecord {
   };
 }
 
-export const listProjects = cache(async function listProjects(): Promise<ProjectRecord[]> {
+const loadProjectsShared = sharedList("projects", "Projects", async () => {
   const records = await base(TABLES.projects)
     .select({ sort: [{ field: FIELDS.projects.projectCode, direction: "asc" }] })
     .all();
   return records.map(projectFromRecord);
+});
+
+export const listProjects = cache(async function listProjects(): Promise<ProjectRecord[]> {
+  return loadProjectsShared();
 });
 
 export async function getProjectById(recordId: string): Promise<ProjectRecord | null> {
@@ -4006,40 +4166,20 @@ export async function saveMemberInvoiceExtraction(
   ]);
 }
 
+// Both indexes are views of the shared project and member lists, so they cost
+// no read of their own.
 const getProjectIndex = cache(async function getProjectIndex(): Promise<
   Map<string, { code: string; name: string }>
 > {
-  const records = await base(TABLES.projects)
-    .select({ fields: [FIELDS.projects.projectCode, FIELDS.projects.projectName] })
-    .all();
-  return new Map(
-    records.map((r) => [
-      r.id,
-      {
-        code: str(r, FIELDS.projects.projectCode),
-        name: str(r, FIELDS.projects.projectName),
-      },
-    ]),
-  );
+  const projects = await listProjects();
+  return new Map(projects.map((p) => [p.id, { code: p.projectCode, name: p.projectName }]));
 });
 
 const getMemberIndex = cache(async function getMemberIndex(): Promise<
   Map<string, { code: string; name: string }>
 > {
-  const records = await base(TABLES.networkMembers)
-    .select({
-      fields: [FIELDS.networkMembers.memberCode, FIELDS.networkMembers.fullName],
-    })
-    .all();
-  return new Map(
-    records.map((r) => [
-      r.id,
-      {
-        code: str(r, FIELDS.networkMembers.memberCode),
-        name: str(r, FIELDS.networkMembers.fullName),
-      },
-    ]),
-  );
+  const members = await listAllMembers();
+  return new Map(members.map((m) => [m.id, { code: m.memberCode, name: m.fullName }]));
 });
 
 const getStaffingIndex = cache(async function getStaffingIndex(): Promise<
@@ -4994,20 +5134,11 @@ export async function cascadeInvoicePaidForPayment(payment: PaymentRecord): Prom
 const getProjectNameMap = cache(async function getProjectNameMap(): Promise<
   Map<string, string>
 > {
-  return refCache("projectNameMap", REF_TTL_MS, async () => {
-    const records = await base(TABLES.projects)
-      .select({
-        fields: [FIELDS.projects.projectCode, FIELDS.projects.projectName],
-      })
-      .all();
-    const map = new Map<string, string>();
-    for (const r of records) {
-      const code = str(r, FIELDS.projects.projectCode);
-      const name = str(r, FIELDS.projects.projectName);
-      if (code) map.set(code, name);
-    }
-    return map;
-  });
+  const map = new Map<string, string>();
+  for (const p of await listProjects()) {
+    if (p.projectCode) map.set(p.projectCode, p.projectName);
+  }
+  return map;
 });
 
 export async function getStaffingsForMember(
@@ -5950,12 +6081,7 @@ const getDaysUsedByStaffingId = cache(async function getDaysUsedByStaffingId(): 
 });
 
 const getMemberCodeMap = cache(async function getMemberCodeMap(): Promise<Map<string, string>> {
-  return refCache("memberCodeMap", REF_TTL_MS, async () => {
-    const records = await base(TABLES.networkMembers)
-      .select({ fields: [FIELDS.networkMembers.memberCode] })
-      .all();
-    return new Map(records.map((r) => [r.id, str(r, FIELDS.networkMembers.memberCode)]));
-  });
+  return new Map((await listAllMembers()).map((m) => [m.id, m.memberCode]));
 });
 
 export const listAllStaffings = cache(async function listAllStaffings(): Promise<StaffingAdminRecord[]> {
@@ -7108,18 +7234,9 @@ function contractFromRecord(
 const getClientIndex = cache(async function getClientIndex(): Promise<
   Map<string, { code: string; name: string }>
 > {
-  const records = await base(TABLES.clients)
-    .select({ fields: [FIELDS.clients.clientCode, FIELDS.clients.clientName] })
-    .all();
-  return new Map(
-    records.map((r) => [
-      r.id,
-      {
-        code: str(r, FIELDS.clients.clientCode),
-        name: str(r, FIELDS.clients.clientName),
-      },
-    ]),
-  );
+  // A view of the shared client list, so it costs no read of its own.
+  const clients = await listClients();
+  return new Map(clients.map((c) => [c.id, { code: c.clientCode, name: c.clientName }]));
 });
 
 const buildLookupMaps = cache(async function buildLookupMaps(): Promise<LookupMaps> {
