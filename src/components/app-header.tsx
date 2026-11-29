@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { isAdmin, type SessionPayload } from "@/lib/session";
+import { isAdmin, isPartnerRoleName, type SessionPayload } from "@/lib/session";
 import { Heartbeat } from "@/components/heartbeat";
 import { ReportIssueButton } from "@/components/report-issue-button";
 
@@ -15,7 +15,8 @@ type NavItem = {
   icon: (active: boolean) => React.ReactNode;
 };
 
-const NAV: NavItem[] = [
+// Home + Projects: everyone (including Members).
+const BASE_NAV: NavItem[] = [
   {
     href: "/dashboard",
     label: "Home",
@@ -31,6 +32,17 @@ const NAV: NavItem[] = [
       p === "/summary" ||
       p.startsWith("/summary/"),
     icon: () => <FolderIcon />,
+  },
+];
+
+// Partner tier: Partner page, Tasks, Profile (Admins + Partners only), shown
+// after Projects and before the Admin tab.
+const PARTNER_NAV: NavItem[] = [
+  {
+    href: "/partner",
+    label: "Partner",
+    match: (p) => p === "/partner" || p.startsWith("/partner/"),
+    icon: () => <HandshakeIcon />,
   },
   {
     href: "/tasks",
@@ -66,8 +78,15 @@ export function AppHeader({
   canAccessAdmin?: boolean;
 }) {
   const admin = canAccessAdmin ?? isAdmin(session);
+  // Admins and Partners get the partner tier (Partner page, Tasks, Profile);
+  // Members see only Home + Projects.
+  const partnerTier = admin || isPartnerRoleName(session.role);
   const pathname = usePathname() ?? "";
-  const items = admin ? [...NAV, ADMIN_NAV] : NAV;
+  const items = [
+    ...BASE_NAV,
+    ...(partnerTier ? PARTNER_NAV : []),
+    ...(admin ? [ADMIN_NAV] : []),
+  ];
   const effectivePhoto = photoUrl ?? session.photoUrl ?? null;
 
   // Reserve room at the bottom of the page for the fixed mobile tab bar (only
@@ -134,19 +153,31 @@ export function AppHeader({
                 </span>
               ) : null}
             </span>
-            <Link
-              href="/profile"
-              title="My profile"
-              aria-label="My profile"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-brand-50 text-brand-700 text-xs font-semibold hover:ring-brand-200 transition"
-            >
-              {effectivePhoto ? (
+            {(() => {
+              const avatarInner = effectivePhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={effectivePhoto} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span>{userInitials(session.fullName, session.email)}</span>
-              )}
-            </Link>
+              );
+              const avatarCls =
+                "relative inline-flex h-8 w-8 items-center justify-center rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-brand-50 text-brand-700 text-xs font-semibold";
+              // Members have no Profile page — show the avatar without a link.
+              return partnerTier ? (
+                <Link
+                  href="/profile"
+                  title="My profile"
+                  aria-label="My profile"
+                  className={`${avatarCls} hover:ring-brand-200 transition`}
+                >
+                  {avatarInner}
+                </Link>
+              ) : (
+                <span className={avatarCls} aria-label="Profile photo">
+                  {avatarInner}
+                </span>
+              );
+            })()}
             <form action="/api/auth/signout" method="post">
               <button type="submit" className="text-slate-600 hover:text-slate-900">
                 Sign out
@@ -244,6 +275,15 @@ function ShieldIcon() {
   return (
     <svg {...iconProps}>
       <path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" />
+    </svg>
+  );
+}
+function HandshakeIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M8 11.5 10.2 9.3a1.6 1.6 0 0 1 2.3 0l3.3 3.3a1.3 1.3 0 0 1-1.9 1.8l-.6-.6" />
+      <path d="M12.5 10.5 10 13a1.3 1.3 0 0 1-1.9-1.8L11 8.3a2 2 0 0 1 1.6-.6l2.9.3L21 9" />
+      <path d="M3 9l2.5-.8L9 11" />
     </svg>
   );
 }

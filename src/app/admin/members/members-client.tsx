@@ -161,7 +161,7 @@ export function MembersAdminClient({
   async function migrateRoles() {
     if (
       !window.confirm(
-        `Migrate ${legacyRoleCount} member role(s) to the new model? Admin → Managing Partner, Support Member → Support, everyone else → Network Expert. Run once.`,
+        `Set ${legacyRoleCount} member role(s) to the Admin / Partner / Member model? Roles are assigned from each member's code (admins and partners by their codes, everyone else → Member). Run once.`,
       )
     )
       return;
@@ -567,9 +567,9 @@ export function MembersAdminClient({
       {legacyRoleCount > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
           <span>
-            <strong>{legacyRoleCount}</strong> member{legacyRoleCount === 1 ? "" : "s"} still on a
-            legacy role. Migrate to the new model (Admin → Managing Partner, Support Member →
-            Support, others → Network Expert).
+            <strong>{legacyRoleCount}</strong> member{legacyRoleCount === 1 ? "" : "s"} not yet on
+            the Admin / Partner / Member model. Apply it (roles set from each member&rsquo;s code —
+            admins & partners by their codes, everyone else → Member).
           </span>
           <button
             type="button"

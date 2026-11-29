@@ -1,12 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
-import { isAdminRoleName } from "@/lib/session";
+import { canAccessPartnerTier, isAdminRoleName } from "@/lib/session";
 
 const PUBLIC_PATHS = ["/login", "/api/auth/signin", "/api/auth/callback"];
 const ADMIN_PATH_PREFIXES = ["/admin", "/api/admin"];
+// Partner-tier areas: the Partner page, Tasks and Profile (+ their APIs). Open
+// to Admin and Partner; Members (Home + Projects only) are kept out.
+const PARTNER_PATH_PREFIXES = ["/partner", "/tasks", "/profile", "/api/tasks", "/api/profile"];
 
+function matchesPrefix(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 function isAdminPath(pathname: string): boolean {
-  return ADMIN_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return matchesPrefix(pathname, ADMIN_PATH_PREFIXES);
+}
+function isPartnerTierPath(pathname: string): boolean {
+  return matchesPrefix(pathname, PARTNER_PATH_PREFIXES);
 }
 
 function rejectApiOrRedirectLogin(req: NextRequest, status: 403 | "login" = "login") {
@@ -63,6 +72,18 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Partner-tier areas (Partner page, Tasks, Profile): Members are redirected
+  // to Home (or 403 for their APIs).
+  if (isPartnerTierPath(pathname) && !canAccessPartnerTier(role)) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   return NextResponse.next();
 }
 
@@ -72,10 +93,13 @@ export const config = {
     "/timesheets/:path*",
     "/summary/:path*",
     "/profile/:path*",
+    "/tasks/:path*",
+    "/partner/:path*",
     "/admin/:path*",
     "/api/staffings/:path*",
     "/api/timesheets/:path*",
     "/api/profile/:path*",
+    "/api/tasks/:path*",
     "/api/admin/:path*",
   ],
 };

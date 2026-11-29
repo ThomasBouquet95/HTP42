@@ -1,83 +1,84 @@
 import { describe, expect, it } from "vitest";
-import { isAdminRoleName } from "@/lib/session";
+import {
+  canAccessPartnerTier,
+  isAdminRoleName,
+  isPartnerRoleName,
+} from "@/lib/session";
 import { can } from "@/lib/permissions";
+import { intendedTriadRole } from "@/lib/airtable";
 
 describe("admin-panel access by role", () => {
-  it("grants access to the partner / operations roles", () => {
-    for (const r of ["Managing Partner", "Operating Partner", "Associate Partner", "Network Operations"]) {
+  it("grants access to Admin and to the legacy admin roles (transition)", () => {
+    for (const r of [
+      "Admin",
+      "Managing Partner",
+      "Operating Partner",
+      "Associate Partner",
+      "Network Operations",
+    ]) {
       expect(isAdminRoleName(r)).toBe(true);
     }
   });
 
-  it("accepts the legacy Admin value during migration", () => {
-    expect(isAdminRoleName("Admin")).toBe(true);
-  });
-
-  it("denies expert / support / unassigned / unknown", () => {
-    expect(isAdminRoleName("Network Expert")).toBe(false);
-    expect(isAdminRoleName("Support")).toBe(false);
-    expect(isAdminRoleName("")).toBe(false);
+  it("denies Partner, Member, legacy non-admin, unassigned and unknown", () => {
+    for (const r of ["Partner", "Member", "Network Expert", "Support", "", "nope"]) {
+      expect(isAdminRoleName(r)).toBe(false);
+    }
     expect(isAdminRoleName(null)).toBe(false);
     expect(isAdminRoleName(undefined)).toBe(false);
-    expect(isAdminRoleName("Something else")).toBe(false);
+  });
+});
+
+describe("partner-tier access", () => {
+  it("is open to Admin and Partner (and legacy admin roles)", () => {
+    for (const r of ["Admin", "Partner", "Managing Partner", "Network Operations"]) {
+      expect(canAccessPartnerTier(r)).toBe(true);
+    }
+  });
+  it("is closed to Member and everyone else", () => {
+    for (const r of ["Member", "Network Expert", "Support", "", "nope"]) {
+      expect(canAccessPartnerTier(r)).toBe(false);
+    }
+  });
+  it("isPartnerRoleName matches only Partner", () => {
+    expect(isPartnerRoleName("Partner")).toBe(true);
+    expect(isPartnerRoleName("Admin")).toBe(false);
+    expect(isPartnerRoleName("Member")).toBe(false);
+    expect(isPartnerRoleName("")).toBe(false);
   });
 });
 
 describe("can() permission resolution", () => {
-  it("locked-full roles (Managing/Operating Partner + legacy Admin) get everything", () => {
-    for (const r of ["Managing Partner", "Operating Partner", "Admin"]) {
+  it("Admin (and legacy admin roles) get every page", () => {
+    for (const r of ["Admin", "Managing Partner", "Operating Partner"]) {
       expect(can(r, "payments", "edit")).toBe(true);
       expect(can(r, "settings", "edit")).toBe(true);
     }
   });
 
-  it("non-admin roles get nothing", () => {
-    expect(can("Network Expert", "timesheets", "view")).toBe(false);
-    expect(can("Support", "members", "view")).toBe(false);
-    expect(can("", "members", "view")).toBe(false);
-  });
-
-  it("edit implies view; view does not imply edit (configurable role)", () => {
-    const stored = { "Network Operations": { payments: { view: true, edit: false } } };
-    expect(can("Network Operations", "payments", "view", stored)).toBe(true);
-    expect(can("Network Operations", "payments", "edit", stored)).toBe(false);
-    const stored2 = { "Network Operations": { payments: { view: false, edit: true } } };
-    expect(can("Network Operations", "payments", "view", stored2)).toBe(true);
-  });
-
-  it("configurable admin roles default to full access except Settings", () => {
-    expect(can("Network Operations", "payments", "edit")).toBe(true);
-    expect(can("Associate Partner", "contracts", "view")).toBe(true);
-    // Settings is off by default for configurable roles.
-    expect(can("Network Operations", "settings", "view")).toBe(false);
-    expect(can("Associate Partner", "settings", "view")).toBe(false);
-  });
-
-  it("Project Manager is a normal user with no admin access", () => {
-    // PM is intentionally NOT an admin-access role: no Admin tab, no admin pages.
-    expect(can("Project Manager", "timesheets", "view")).toBe(false);
-    expect(can("Project Manager", "timesheets", "edit")).toBe(false);
-    expect(can("Project Manager", "timesheets.review", "view")).toBe(false);
-    expect(can("Project Manager", "staffing", "view")).toBe(false);
-    expect(can("Project Manager", "payments", "view")).toBe(false);
-    expect(can("Project Manager", "settings", "view")).toBe(false);
-  });
-
-  it("Network Expert and Support have no admin access", () => {
-    for (const role of ["Network Expert", "Support"]) {
-      expect(can(role, "timesheets", "view")).toBe(false);
-      expect(can(role, "payments", "view")).toBe(false);
+  it("Partner and Member get nothing in the admin panel", () => {
+    for (const r of ["Partner", "Member", "Network Expert", "Support", ""]) {
+      expect(can(r, "payments", "view")).toBe(false);
+      expect(can(r, "members", "view")).toBe(false);
+      expect(can(r, "settings", "view")).toBe(false);
     }
   });
+});
 
-  it("configurable admin roles see every Timesheets sub-tab by default", () => {
-    for (const sub of ["overview", "review", "byproject", "bymember"]) {
-      expect(can("Network Operations", `timesheets.${sub}`, "view")).toBe(true);
+describe("intendedTriadRole from member code", () => {
+  it("maps the admin codes to Admin", () => {
+    for (const c of ["BOUTH1", "BOUPA1", "NOUTA1", "MARHE1"]) {
+      expect(intendedTriadRole(c)).toBe("Admin");
     }
   });
-
-  it("fails closed for a page key missing from an existing stored row", () => {
-    const stored = { "Network Operations": { payments: { view: true, edit: true } } };
-    expect(can("Network Operations", "contracts", "view", stored)).toBe(false);
+  it("maps the partner codes to Partner", () => {
+    for (const c of ["OUGRA1", "CUBJE1", "EICGA1", "DIBLI1"]) {
+      expect(intendedTriadRole(c)).toBe("Partner");
+    }
+  });
+  it("maps everyone else to Member and is case-insensitive", () => {
+    expect(intendedTriadRole("ZZZXX9")).toBe("Member");
+    expect(intendedTriadRole("")).toBe("Member");
+    expect(intendedTriadRole("bouth1")).toBe("Admin");
   });
 });

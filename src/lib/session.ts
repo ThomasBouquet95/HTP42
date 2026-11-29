@@ -11,20 +11,23 @@ export type SessionPayload = {
   photoUrl?: string | null; // optional Airtable photo URL for the header avatar
 };
 
-// Roles with admin-panel access. Kept inline here (not imported from airtable)
-// so this stays client-safe; mirrors ADMIN_ROLES in src/lib/airtable.ts.
-// "Admin" is a legacy value accepted for access only during the role
-// migration — existing admin JWT cookies and not-yet-migrated records keep
-// working until they re-login / the migration runs. It's intentionally NOT in
-// MEMBER_ROLES, so it can't be picked for a new/edited member.
-// Roles that may open the admin panel. Project Manager, Network Expert and
-// Support are normal users — they never see the Admin tab or reach /admin.
+// The member-role model is a simple triad: Admin / Partner / Member.
+//   - Admin   → the admin panel + everything.
+//   - Partner → the partner tier (Home, Projects, Partner, Tasks, Profile).
+//   - Member  → Home + Projects only.
+// The legacy partner/ops role names are still ACCEPTED as admin here so that
+// existing admins (and not-yet-migrated records / live cookies) never lock out
+// during the migration to the new model. They are intentionally NOT in
+// MEMBER_ROLES, so they can't be picked for a new/edited member.
+// Kept inline (not imported from airtable) so this stays client-safe; mirrors
+// ADMIN_ROLES in src/lib/airtable.ts.
 export const ADMIN_ACCESS_ROLES = [
+  "Admin",
+  // Legacy admin-tier roles, accepted for access only during/after migration.
   "Managing Partner",
   "Operating Partner",
   "Associate Partner",
   "Network Operations",
-  "Admin",
 ] as const;
 
 export function isAdminRoleName(role: string | null | undefined): boolean {
@@ -33,4 +36,20 @@ export function isAdminRoleName(role: string | null | undefined): boolean {
 
 export function isAdmin(session: SessionPayload | null | undefined): boolean {
   return !!session && isAdminRoleName(session.role);
+}
+
+// The "Partner" tier role. Partners get the partner areas but NOT the admin
+// panel.
+export function isPartnerRoleName(role: string | null | undefined): boolean {
+  return role === "Partner";
+}
+
+// Who may reach the partner-tier areas — the Partner page, Tasks and Profile.
+// Admins always qualify; Members never do.
+export function canAccessPartnerTier(role: string | null | undefined): boolean {
+  return isAdminRoleName(role) || isPartnerRoleName(role);
+}
+
+export function canAccessPartnerTierSession(session: SessionPayload | null | undefined): boolean {
+  return !!session && canAccessPartnerTier(session.role);
 }

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import Airtable, { type FieldSet, type Record as AirtableRecord } from "airtable";
 import { env } from "./env";
+import { isAdminRoleName } from "./session";
 import { resolvePaymentEur } from "./fx";
 import { noteHtmlToPlain, plainTextToHtml, sanitizeNoteHtml } from "./note-html";
 import type { PagePerms, RolePermissions } from "./permissions";
@@ -517,37 +518,17 @@ export const AVAILABILITY_STATUSES: AvailabilityStatus[] = [
   "No response",
 ];
 
-export type MemberRole =
-  | "Managing Partner"
-  | "Operating Partner"
-  | "Associate Partner"
-  | "Project Manager"
-  | "Network Operations"
-  | "Network Expert"
-  | "Support";
-export const MEMBER_ROLES: MemberRole[] = [
-  "Managing Partner",
-  "Operating Partner",
-  "Associate Partner",
-  "Network Operations",
-  "Project Manager",
-  "Network Expert",
-  "Support",
-];
+// The member-role triad. Admin = full admin panel; Partner = partner tier
+// (Home, Projects, Partner, Tasks, Profile); Member = Home + Projects only.
+export type MemberRole = "Admin" | "Partner" | "Member";
+export const MEMBER_ROLES: MemberRole[] = ["Admin", "Partner", "Member"];
 
-// Roles granted access to the admin panel. Their per-page view/edit rights are
-// configurable in the role manager. Everyone else — Network Expert, Support,
-// and unassigned (no role) — is member-only with no admin access.
-export const ADMIN_ROLES: MemberRole[] = [
-  "Managing Partner",
-  "Operating Partner",
-  "Associate Partner",
-  "Project Manager",
-  "Network Operations",
-];
+// Roles granted access to the admin panel. Only "Admin" — but legacy partner/
+// ops role names are still accepted (via isAdminRoleName) so existing admins
+// don't lose access before the migration runs.
+export const ADMIN_ROLES: readonly MemberRole[] = ["Admin"];
 export function isAdminRole(role: string | null | undefined): boolean {
-  // "Admin" is the legacy pre-migration value, accepted for access only.
-  return !!role && ((ADMIN_ROLES as string[]).includes(role) || role === "Admin");
+  return isAdminRoleName(role);
 }
 
 export type StaffingStatus = "Not Started" | "In Progress" | "Completed";
@@ -2621,36 +2602,47 @@ export async function createEmailLogRows(rows: EmailLogImportRow[]): Promise<num
   return created;
 }
 
-// Old → new member role for the one-shot migration. Returns null to leave a
-// record untouched (already a current role, or unassigned).
-function mapLegacyMemberRole(old: string): string | null {
-  if ((MEMBER_ROLES as string[]).includes(old)) return null; // already migrated
-  if (old === "") return null; // unassigned stays unassigned (no admin access)
-  if (old === "Admin") return "Managing Partner";
-  if (old === "Support Member") return "Support";
-  return "Network Expert"; // Core Team / Extended Core Team / Network Member / anything else
+// Member codes that map to each tier of the Admin / Partner / Member model.
+// Everyone not listed here is a Member. Edit these to change who's an admin or
+// a partner, then re-run the migration (idempotent).
+export const TRIAD_ADMIN_CODES = ["BOUTH1", "BOUPA1", "NOUTA1", "MARHE1"] as const;
+export const TRIAD_PARTNER_CODES = ["OUGRA1", "CUBJE1", "EICGA1", "DIBLI1"] as const;
+
+// The role a member SHOULD have under the triad, from their member code.
+export function intendedTriadRole(memberCode: string): MemberRole {
+  const code = (memberCode || "").trim().toUpperCase();
+  if ((TRIAD_ADMIN_CODES as readonly string[]).includes(code)) return "Admin";
+  if ((TRIAD_PARTNER_CODES as readonly string[]).includes(code)) return "Partner";
+  return "Member";
 }
 
-// Count of members still on a legacy role value, for the admin banner.
+// Count of members whose stored Role doesn't yet match the triad, for the
+// admin banner. (Before migration this is effectively everyone.)
 export async function countLegacyMemberRoles(): Promise<number> {
   const records = await base(TABLES.networkMembers)
-    .select({ fields: [FIELDS.networkMembers.role] })
+    .select({ fields: [FIELDS.networkMembers.memberCode, FIELDS.networkMembers.role] })
     .all();
-  return records.filter((r) => mapLegacyMemberRole(str(r, FIELDS.networkMembers.role)) !== null).length;
+  return records.filter(
+    (r) =>
+      str(r, FIELDS.networkMembers.role) !==
+      intendedTriadRole(str(r, FIELDS.networkMembers.memberCode)),
+  ).length;
 }
 
-// One-shot role migration: Admin → Managing Partner, Support Member → Support,
-// every other assigned legacy role → Network Expert. Unassigned members are
-// left as-is (they have no admin access either way). Idempotent: current roles
-// are skipped, so a re-run is safe.
+// One-shot role migration to the Admin / Partner / Member model: each member's
+// Role is set from their member code (admins and partners by the lists above,
+// everyone else → Member). Idempotent: records already on the right role are
+// skipped, so a re-run is safe.
 export async function migrateMemberRoles(): Promise<{ updated: number }> {
   const records = await base(TABLES.networkMembers)
-    .select({ fields: [FIELDS.networkMembers.role] })
+    .select({ fields: [FIELDS.networkMembers.memberCode, FIELDS.networkMembers.role] })
     .all();
   const updates: { id: string; fields: FieldSet }[] = [];
   for (const r of records) {
-    const next = mapLegacyMemberRole(str(r, FIELDS.networkMembers.role));
-    if (next) updates.push({ id: r.id, fields: { [FIELDS.networkMembers.role]: next } as FieldSet });
+    const intended = intendedTriadRole(str(r, FIELDS.networkMembers.memberCode));
+    if (str(r, FIELDS.networkMembers.role) !== intended) {
+      updates.push({ id: r.id, fields: { [FIELDS.networkMembers.role]: intended } as FieldSet });
+    }
   }
   for (let i = 0; i < updates.length; i += 10) {
     await base(TABLES.networkMembers).update(updates.slice(i, i + 10), { typecast: true });
