@@ -112,11 +112,11 @@ export function PartnerProjects({
                         <span className="font-mono text-xs text-slate-600">{p.projectCode}</span>
                       </span>
                     </Td>
-                    <Td className="max-sm:w-full max-sm:max-w-0">
+                    <Td className="w-full max-w-0">
                       <span className="block truncate font-medium text-slate-900">{p.projectName || "—"}</span>
                       <span className="block font-mono text-[11px] text-slate-500 sm:hidden">{p.projectCode}</span>
                     </Td>
-                    <Td className="hidden whitespace-nowrap md:table-cell">{clientOf(p)}</Td>
+                    <Td className="hidden md:table-cell"><span className="block max-w-[11rem] truncate" title={clientOf(p)}>{clientOf(p)}</span></Td>
                     <Td className="hidden whitespace-nowrap xl:table-cell">{p.type || "—"}</Td>
                     <Td>
                       {p.status ? (

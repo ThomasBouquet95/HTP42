@@ -232,7 +232,7 @@ function StagePill({ stage }: { stage: Stage }) {
 
 function StageCell({ r, stage, leftBorder }: { r: ClosingRow; stage: StageKey; leftBorder?: boolean }) {
   return (
-    <td className={`px-3 py-2.5 text-center ${leftBorder ? "border-l border-slate-100" : ""}`}>
+    <td className={`px-1.5 py-2.5 text-center 2xl:px-3 ${leftBorder ? "border-l border-slate-100" : ""}`}>
       <HoverCard content={stageDetail(r, stage)}>
         <span className="inline-flex cursor-help align-middle">
           <StagePill stage={r.stages[stage]} />
@@ -424,9 +424,9 @@ function MemberTable({ model, month }: { model: ClosingModel; month: string }) {
           </tr>
           {/* Column row */}
           <tr className="bg-slate-50/70 text-[11px] font-medium text-slate-500 [&>th]:border-b [&>th]:border-slate-200 [&>th]:py-1.5">
-            <th className="border-l border-slate-200 px-3 text-center"><HeaderTip label={STAGE_HEADER.timesheets}>Timesheets</HeaderTip></th>
-            <th className="px-3 text-center"><HeaderTip label={STAGE_HEADER.clientPay}>Client payment</HeaderTip></th>
-            <th className="px-3 text-center"><HeaderTip label={STAGE_HEADER.expertPay}>Expert payment</HeaderTip></th>
+            <th className="border-l border-slate-200 px-1.5 2xl:px-3 text-center"><HeaderTip label={STAGE_HEADER.timesheets}>Timesheets</HeaderTip></th>
+            <th className="px-1.5 2xl:px-3 text-center"><HeaderTip label={STAGE_HEADER.clientPay}>Client payment</HeaderTip></th>
+            <th className="px-1.5 2xl:px-3 text-center"><HeaderTip label={STAGE_HEADER.expertPay}>Expert payment</HeaderTip></th>
             <th className="border-l border-slate-200 px-2 text-right"><HeaderTip label="Client invoiced on this project this month (project level, EUR).">Client</HeaderTip></th>
             <th className="px-2 text-right"><HeaderTip label="EUR amount of this member's invoice for the month.">Member</HeaderTip></th>
             <th className="px-2 text-right"><HeaderTip label="HTP42 margin on the project this month: client invoiced − expert cost (project level). When the expert invoice hasn't arrived, the cost is forecast from the staffing day rate and the margin shows a ~. When there's revenue but no cost is known or forecastable, it shows —, never 100% of the client revenue.">Margin</HeaderTip></th>
@@ -450,13 +450,17 @@ function MemberRow({ r, month }: { r: ClosingRow; month: string }) {
       : "bg-white";
   return (
     <tr className={`align-top ${tint} [&>td]:border-b [&>td]:border-slate-100`}>
-      <td className={`sticky left-0 z-10 px-3 py-2.5 ${tint}`}>
-        <div className="font-medium text-slate-900 demo-blur">{r.memberName}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-400">
-          <span className="truncate">{r.projectName}</span>
+      {/* Fixed-width first column: long names shorten with "…" (full text on
+          hover) instead of pushing the stage columns out of the frame. */}
+      <td className={`sticky left-0 z-10 w-[11rem] min-w-[11rem] max-w-[11rem] px-3 py-2.5 2xl:w-[15rem] 2xl:max-w-[15rem] ${tint}`}>
+        <div className="truncate font-medium text-slate-900 demo-blur" title={r.memberName}>{r.memberName}</div>
+        <div className="mt-0.5 truncate text-[11px] text-slate-400" title={`${r.projectName} · ${r.clientName}`}>
+          {r.projectName}
+        </div>
+        <div className="truncate text-[11px] text-slate-400">
           <span className="font-mono text-slate-300">{r.projectCode}</span>
-          <span className="text-slate-300">·</span>
-          <span>{r.clientName}</span>
+          <span className="text-slate-300"> · </span>
+          {r.clientName}
         </div>
         {r.staffedNoHours ? (
           <Tip label="Staffed and active this month but no hours logged — absence, paused mission, or forgotten?" wide>
@@ -600,7 +604,7 @@ function ClientView({ model }: { model: ClosingModel }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       {model.clients.map((c) => (
-        <div key={c.clientCode} className="rounded-lg border border-slate-200 bg-white p-4">
+        <div key={c.clientCode} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-sm font-semibold text-slate-900 demo-blur">{c.clientName}</div>

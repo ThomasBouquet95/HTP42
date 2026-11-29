@@ -474,7 +474,7 @@ export function SummaryClient({
                   </td>
                   <td className="px-2 py-1.5">
                     <div className="font-mono text-[11px] text-slate-500">{t.staffingCode}</div>
-                    <div className="truncate max-w-[16rem]">
+                    <div className="max-w-[11rem] truncate 2xl:max-w-[16rem]" title={t.projectName}>
                       {t.projectName || t.projectCode || "—"}
                     </div>
                   </td>

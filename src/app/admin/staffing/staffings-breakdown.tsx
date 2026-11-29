@@ -281,9 +281,9 @@ function Group({
         className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50"
       >
         <Chevron open={open} />
-        <span className="min-w-0 flex-1">
-          <span className="truncate text-sm font-semibold text-slate-900 demo-blur">{title}</span>
-          {subtitle ? <span className="ml-2 font-mono text-[11px] text-slate-400">{subtitle}</span> : null}
+        <span className="flex min-w-0 flex-1 items-baseline">
+          <span className="truncate text-sm font-semibold text-slate-900 demo-blur" title={typeof title === "string" ? title : undefined}>{title}</span>
+          {subtitle ? <span className="ml-2 shrink-0 font-mono text-[11px] text-slate-400">{subtitle}</span> : null}
         </span>
         <span className="text-[11px] text-slate-400">
           {rows.length} staffing{rows.length === 1 ? "" : "s"}

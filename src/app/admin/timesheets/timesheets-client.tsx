@@ -463,11 +463,11 @@ export function AdminTimesheetsClient({ timesheets, invoices, paymentByInvoiceId
                   </td>
                   <td className="px-2 py-1.5">
                     <div className="font-mono text-[11px] text-slate-500">{t.memberCode}</div>
-                    <div className="demo-blur">{t.memberName || "—"}</div>
+                    <div className="max-w-[7.5rem] truncate demo-blur 2xl:max-w-[14rem]" title={t.memberName}>{t.memberName || "—"}</div>
                   </td>
                   <td className="px-2 py-1.5">
                     <div className="font-mono text-[11px] text-slate-500">{t.staffingCode}</div>
-                    <div className="truncate max-w-[16rem] demo-blur">{t.projectName || t.projectCode || "—"}</div>
+                    <div className="max-w-[9.5rem] truncate demo-blur 2xl:max-w-[16rem]" title={t.projectName}>{t.projectName || t.projectCode || "—"}</div>
                   </td>
                   <td className="px-2 py-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                     <AdminStatusSelect

@@ -131,7 +131,7 @@ export function PartnerMembers({
               return (
                 <Fragment key={m.id}>
                   <Tr onClick={() => toggle(m.id)} active={open}>
-                    <Td className="max-sm:w-full max-sm:max-w-0">
+                    <Td className="w-full max-w-0">
                       <span className="flex items-center gap-2">
                         <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
                           <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

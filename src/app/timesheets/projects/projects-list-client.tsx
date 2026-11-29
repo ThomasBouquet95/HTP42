@@ -943,7 +943,7 @@ function TeamBubbles({
             </span>
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100"
+              className="pointer-events-none absolute right-0 top-full z-10 mt-1 max-w-[16rem] truncate rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100"
             >
               {label}
             </span>
