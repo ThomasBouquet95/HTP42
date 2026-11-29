@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import {
   BULK_APPROVE_CUTOFF,
   getMemberStaffedProjectCodes,
@@ -148,7 +147,6 @@ export default async function AdminTimesheetsPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <AdminTabs active="timesheets" />
         <MigrateStatusesBanner invoicedCount={invoicedLegacy} paidCount={paidLegacy} />
         <ApproveBacklogBanner count={backlogCount} cutoffLabel={backlogCutoffLabel} />
         <div className="mb-4 flex items-baseline gap-3">

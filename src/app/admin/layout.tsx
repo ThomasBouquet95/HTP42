@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { canAccessAdminPanel, requireAdminSession } from "@/lib/auth";
-import { getMemberById } from "@/lib/airtable";
-import { AppHeader } from "@/components/app-header";
+import { requireAdminSession } from "@/lib/auth";
+import { appShellData } from "@/lib/app-shell-data";
+import { AppShell } from "@/components/app-shell";
 
 export default async function AdminLayout({
   children,
@@ -10,13 +10,10 @@ export default async function AdminLayout({
 }) {
   const session = await requireAdminSession();
   if (!session) redirect("/dashboard");
-  const member = await getMemberById(session.sub);
-  const photoUrl = member?.photo?.url ?? session.photoUrl ?? null;
-  const canAccessAdmin = await canAccessAdminPanel(session);
+  const shell = await appShellData(session);
   return (
-    <>
-      <AppHeader session={session} photoUrl={photoUrl} canAccessAdmin={canAccessAdmin} />
+    <AppShell session={session} {...shell}>
       {children}
-    </>
+    </AppShell>
   );
 }

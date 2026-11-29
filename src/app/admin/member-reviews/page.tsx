@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { PageHeader } from "@/components/page-header";
 import { listAllMembers, listSurveys } from "@/lib/airtable";
 import { MemberReviewsClient, type MemberReviewData } from "./reviews-client";
@@ -58,7 +57,6 @@ export default async function AdminMemberReviewsPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="memberreviews" />
       <PageHeader title="Client review" subtitle={`· ${totalReviews} received`} />
       <MemberReviewsClient members={data} initialCode={initialCode ?? null} />
     </main>

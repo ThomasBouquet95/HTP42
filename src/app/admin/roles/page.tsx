@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { PageHeader } from "@/components/page-header";
 import { getRolePermissions, listSupportTickets, MEMBER_ROLES } from "@/lib/airtable";
 import { ADMIN_ACCESS_ROLES } from "@/lib/session";
@@ -52,7 +51,6 @@ export default async function AdminRolesPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="settings" />
       <PageHeader title="Roles & access" subtitle="· who can view and edit each admin page" />
       <RolesTabsClient
         rolesProps={{ roles, rows: ADMIN_PAGE_ROWS, canEdit }}

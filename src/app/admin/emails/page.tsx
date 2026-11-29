@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { PageHeader } from "@/components/page-header";
 import { getEmailTemplateOverrides, listEmailLogs } from "@/lib/airtable";
 import { EMAIL_TEMPLATES } from "@/lib/email-templates";
@@ -24,7 +23,6 @@ export default async function AdminEmailsPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="emails" />
       <PageHeader
         title="Emails"
         subtitle="· every automated email the portal sends, with editable subject and body"

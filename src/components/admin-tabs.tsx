@@ -113,6 +113,27 @@ const CATEGORIES: Category[] = [
   },
 ];
 
+// Plain, permission-filtered admin nav for the sidebar (AppShell). Same
+// taxonomy as AdminTabs, returned as serializable data for the client sidebar.
+export type SidebarNavCategory = {
+  key: string;
+  label: string;
+  pages: { key: string; href: string; label: string }[];
+};
+export async function getAdminNavCategories(
+  session: { role?: string } | null | undefined,
+): Promise<SidebarNavCategory[]> {
+  const role = session?.role ?? "";
+  const stored = await getRolePermissions();
+  return CATEGORIES.map((c) => ({
+    key: c.key,
+    label: c.label,
+    pages: c.pages
+      .filter((p) => !p.hidden && can(role, p.key, "view", stored))
+      .map((p) => ({ key: p.key, href: p.href, label: p.label })),
+  })).filter((c) => c.pages.length > 0);
+}
+
 export async function AdminTabs({ active }: { active: PageKey }) {
   const session = await getSession();
   const role = session?.role ?? "";

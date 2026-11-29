@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { canAccessAdminPanel, getSession } from "@/lib/auth";
-import { getMemberById } from "@/lib/airtable";
+import { getSession } from "@/lib/auth";
+import { appShellData } from "@/lib/app-shell-data";
 import { canAccessPartnerTier } from "@/lib/session";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 
 export default async function TasksLayout({
   children,
@@ -13,13 +13,10 @@ export default async function TasksLayout({
   if (!session) redirect("/login");
   // Tasks is partner-tier (Admins + Partners). Members land on Home.
   if (!canAccessPartnerTier(session.role)) redirect("/dashboard");
-  const member = await getMemberById(session.sub);
-  const photoUrl = member?.photo?.url ?? session.photoUrl ?? null;
-  const canAccessAdmin = await canAccessAdminPanel(session);
+  const shell = await appShellData(session);
   return (
-    <>
-      <AppHeader session={session} photoUrl={photoUrl} canAccessAdmin={canAccessAdmin} />
+    <AppShell session={session} {...shell}>
       {children}
-    </>
+    </AppShell>
   );
 }

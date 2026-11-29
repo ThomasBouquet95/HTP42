@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { canAccessAdminPanel, getSession } from "@/lib/auth";
-import { getMemberById } from "@/lib/airtable";
-import { AppHeader } from "@/components/app-header";
+import { getSession } from "@/lib/auth";
+import { appShellData } from "@/lib/app-shell-data";
+import { AppShell } from "@/components/app-shell";
 
 export default async function TimesheetsLayout({
   children,
@@ -10,16 +10,10 @@ export default async function TimesheetsLayout({
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
-  // Re-fetch the photo on every render: Airtable attachment URLs are short-
-  // lived and existing JWTs predate the photoUrl field on SessionPayload, so
-  // pulling it server-side keeps the header avatar current without a re-login.
-  const member = await getMemberById(session.sub);
-  const photoUrl = member?.photo?.url ?? session.photoUrl ?? null;
-  const canAccessAdmin = await canAccessAdminPanel(session);
+  const shell = await appShellData(session);
   return (
-    <>
-      <AppHeader session={session} photoUrl={photoUrl} canAccessAdmin={canAccessAdmin} />
+    <AppShell session={session} {...shell}>
       {children}
-    </>
+    </AppShell>
   );
 }

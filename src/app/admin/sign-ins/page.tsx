@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { listSignInActivity } from "@/lib/airtable";
-import { AdminTabs } from "@/components/admin-tabs";
 import { SignInActivityClient } from "./sign-ins-client";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +53,6 @@ export default async function AdminSignInsPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="signins" />
       <header className="mb-5">
         <h1 className="text-base sm:text-lg font-semibold text-slate-900">App activity</h1>
         <p className="mt-0.5 text-xs text-slate-500">

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { PageHeader } from "@/components/page-header";
 import { env } from "@/lib/env";
 import { isProcessed, weeklyBuckets } from "@/lib/reconciliation";
@@ -25,7 +24,6 @@ export default async function AdminReconciliationPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="reconciliation" />
       <PageHeader
         title="Reconciliation (Fulll)"
         subtitle="· match bank transactions to stored invoices and send them to the accountant"

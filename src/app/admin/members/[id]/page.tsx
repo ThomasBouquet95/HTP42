@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { DownloadChip } from "@/components/download-chip";
 import { ButtonLink } from "@/components/form-controls";
 import { Badge, StatusPill } from "@/components/badge";
@@ -138,7 +137,6 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="members" />
 
       <Link
         href="/admin/members"

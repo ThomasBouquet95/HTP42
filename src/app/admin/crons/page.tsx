@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
-import { AdminTabs } from "@/components/admin-tabs";
 import { PageHeader } from "@/components/page-header";
 import { listCronJobs, humanizeCron, nextRunUtc, type CronJob } from "@/lib/cron-catalog";
 import { SlackTestButton } from "./slack-test-button";
@@ -49,7 +48,6 @@ export default async function AdminCronsPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <AdminTabs active="crons" />
       <PageHeader title="Cron jobs" subtitle="· scheduled automation, read-only" />
 
       <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
