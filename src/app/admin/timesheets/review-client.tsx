@@ -77,7 +77,7 @@ function ReviewerLine({
   return (
     <div className="flex items-center gap-2">
       <span
-        className={`flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-semibold ring-2 ${meta.ring} ${
+        className={`flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold ring-2 ${meta.ring} ${
           info.photoUrl ? "" : `${meta.bg} ${meta.text}`
         }`}
       >
@@ -92,7 +92,7 @@ function ReviewerLine({
         <span>{verb} by </span>
         <span className="font-medium text-slate-800">{info.name}</span>
         <span
-          className={`ml-1 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${meta.chip}`}
+          className={`ml-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${meta.chip}`}
         >
           {meta.label}
         </span>
@@ -523,7 +523,7 @@ export function TimesheetReviewClient({
                         {g.memberName || g.memberCode || "—"}
                       </div>
                       {g.memberCode ? (
-                        <div className="font-mono text-[10px] text-slate-400">{g.memberCode}</div>
+                        <div className="font-mono text-[11px] text-slate-400">{g.memberCode}</div>
                       ) : null}
                     </div>
                     {g.underReview.length > 0 ? (
@@ -660,7 +660,7 @@ function CountBadge({ n, tone }: { n: number; tone: "warning" | "muted" }) {
   const cls =
     tone === "warning" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-600";
   return (
-    <span className={`inline-flex items-center rounded-full px-1.5 text-[10px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center rounded-full px-1.5 text-[11px] font-semibold ${cls}`}>
       {n}
     </span>
   );
@@ -697,7 +697,7 @@ function ProjectSelector({
         {pending.map((p) => (
           <ProjChip key={p.code} active={value === p.code} onClick={() => onChange(p.code)}>
             <span className="truncate">{p.code}</span>
-            <span className="ml-1 inline-flex items-center rounded-full bg-amber-100 px-1 text-[9px] font-semibold text-amber-800">
+            <span className="ml-1 inline-flex items-center rounded-full bg-amber-100 px-1 text-[11px] font-semibold text-amber-800">
               {p.pending}
             </span>
           </ProjChip>
@@ -812,7 +812,7 @@ function ProjectGroups({
           <div key={g.code}>
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-slate-800 demo-blur">{g.name}</span>
-              <span className="font-mono text-[10px] text-slate-400">{g.code}</span>
+              <span className="font-mono text-[11px] text-slate-400">{g.code}</span>
               <SowChip sow={sow} />
               {/* Hours used vs agreed — prominent meter so an admin can sanity-
                   check effort against the staffing allocation at a glance. */}
@@ -832,7 +832,7 @@ function ProjectGroups({
                   {used.toFixed(1)}
                   {agreed != null ? ` / ${agreed.toFixed(0)}` : ""} h
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                <span className="text-[11px] uppercase tracking-wide text-slate-400">
                   {agreed != null ? "used / agreed" : "used"}
                 </span>
               </div>
@@ -936,11 +936,11 @@ function ReviewCard({
             {t.startDate && t.endDate ? formatWeekRange(t.startDate, t.endDate) : "—"}
           </span>
           {clientPending ? (
-            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
               Awaiting client
             </span>
           ) : t.reviewMethod === "Client" ? (
-            <span className="text-[10px] text-slate-400">client</span>
+            <span className="text-[11px] text-slate-400">client</span>
           ) : null}
           <StatusBadge
             status={t.status}
@@ -961,7 +961,7 @@ function ReviewCard({
             onClick={() => onResend(t.id)}
             disabled={resending}
             title="Send the Approve / Reject email to the client reviewer again"
-            className="inline-flex shrink-0 items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           >
             {resending ? "Sending…" : "Resend request"}
           </button>
@@ -1033,7 +1033,7 @@ function ReviewCard({
                 }`}
               >
                 <span
-                  className={`mt-px inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white ${
+                  className={`mt-px inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
                     assessment.confidence === "red" ? "bg-rose-500" : "bg-amber-500"
                   }`}
                   aria-hidden

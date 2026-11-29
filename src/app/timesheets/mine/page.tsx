@@ -19,7 +19,7 @@ export default async function MyTimesheetsPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <TimesheetsTabs active="mine" />
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-base sm:text-lg font-semibold">Timesheets</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Timesheets</h1>
         <SubmitTimesheetButton />
       </div>
       <div className="mb-4">

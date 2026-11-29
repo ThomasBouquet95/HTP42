@@ -92,7 +92,7 @@ export function MemberNotes({
 
   return (
     <div className={`rounded-md border border-amber-200 bg-amber-50/40 p-3 ${className ?? ""}`}>
-      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+      <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
         <NoteLockIcon /> Internal notes
         <span className="ml-1 font-normal normal-case text-amber-600/70">
           · admin only, never shown to the member
@@ -113,7 +113,7 @@ export function MemberNotes({
                 className="group flex w-full items-start gap-2 rounded-md border border-amber-200/70 bg-white px-2.5 py-1.5 text-left transition hover:border-amber-300 hover:bg-amber-50/60"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
                     <span>{noteMeta(n)}</span>
                   </span>
                   <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-slate-700 demo-blur">
@@ -151,7 +151,7 @@ export function MemberNotes({
           className="htp-note-editor min-h-[3.5rem] w-full rounded-md border border-amber-300 bg-white px-2.5 py-2 text-xs leading-relaxed text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
         />
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[11px] text-slate-400">
             ⌘/Ctrl+B bold · I italic · U underline · ⌘/Ctrl+Enter to add
           </span>
           <button

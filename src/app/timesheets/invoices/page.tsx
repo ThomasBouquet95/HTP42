@@ -93,7 +93,7 @@ export default async function InvoicesPage() {
       <TimesheetsTabs active="invoices" />
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-base sm:text-lg font-semibold">Invoices</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Invoices</h1>
         </div>
       </div>
       <Suspense fallback={null}>

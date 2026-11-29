@@ -473,7 +473,7 @@ export function SummaryClient({
                     <WeekChip startIso={t.startDate} endIso={t.endDate} />
                   </td>
                   <td className="px-2 py-1.5">
-                    <div className="font-mono text-[10px] text-slate-500">{t.staffingCode}</div>
+                    <div className="font-mono text-[11px] text-slate-500">{t.staffingCode}</div>
                     <div className="truncate max-w-[16rem]">
                       {t.projectName || t.projectCode || "—"}
                     </div>
@@ -640,7 +640,7 @@ function Select({
           </option>
         ))}
       </select>
-      {hint ? <span className="mt-0.5 block text-[10px] text-slate-500">{hint}</span> : null}
+      {hint ? <span className="mt-0.5 block text-[11px] text-slate-500">{hint}</span> : null}
     </label>
   );
 }
@@ -702,7 +702,7 @@ function CustomRangePicker({
             onClick={() => setOpen(false)}
           />
           <div className="absolute left-0 top-full z-50 mt-1 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Range (snaps to Mondays)
             </div>
             <CalendarRange

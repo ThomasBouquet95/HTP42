@@ -620,7 +620,7 @@ export function ChatClient({
                           {unread ? (
                             <span className="inline-block h-2 w-2 rounded-full bg-brand-600" />
                           ) : null}
-                          <span className="text-[10px] text-slate-400 tabular-nums">
+                          <span className="text-[11px] text-slate-400 tabular-nums">
                             {c.lastMessageAt ? formatAgo(nowTick - Date.parse(c.lastMessageAt)) : ""}
                           </span>
                         </span>
@@ -777,7 +777,7 @@ function ActiveConversationHeader({
           <div className="truncate text-sm font-semibold text-slate-900">
             {describe.label}
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {conversation.kind === "Direct"
               ? describe.subtitle
               : `${conversation.memberRecordIds.length} members`}
@@ -799,7 +799,7 @@ function ActiveConversationHeader({
             );
           })}
           {others.length > 6 ? (
-            <span className="inline-flex h-[22px] items-center justify-center rounded-full bg-slate-200 px-1.5 text-[10px] font-medium text-slate-600 ring-2 ring-white">
+            <span className="inline-flex h-[22px] items-center justify-center rounded-full bg-slate-200 px-1.5 text-[11px] font-medium text-slate-600 ring-2 ring-white">
               +{others.length - 6}
             </span>
           ) : null}
@@ -826,7 +826,7 @@ function DayDivider({ iso }: { iso: string }) {
       ...(sameYear ? {} : { year: "numeric" }),
     });
   return (
-    <div className="my-3 flex items-center gap-2 text-[10px] uppercase tracking-wide text-slate-400">
+    <div className="my-3 flex items-center gap-2 text-[11px] uppercase tracking-wide text-slate-400">
       <span className="h-px flex-1 bg-slate-200" />
       <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium">{label}</span>
       <span className="h-px flex-1 bg-slate-200" />
@@ -945,7 +945,7 @@ function MessageBubble({
       ) : null}
       <div className={`relative max-w-[78%] ${own ? "items-end" : ""}`}>
         {!groupedWithPrev && !own ? (
-          <div className="mb-0.5 text-[10px] font-medium text-slate-500">
+          <div className="mb-0.5 text-[11px] font-medium text-slate-500">
             {message.senderName}
           </div>
         ) : null}
@@ -973,7 +973,7 @@ function MessageBubble({
               className="block w-full resize-none rounded-md border border-slate-300 bg-white px-2 py-1 text-xs leading-relaxed text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-500"
               autoFocus
             />
-            <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px]">
+            <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => {
@@ -1022,7 +1022,7 @@ function MessageBubble({
         ) : null}
         {message.sentAt && !editing ? (
           <div
-            className={`mt-0.5 text-[9px] tabular-nums ${
+            className={`mt-0.5 text-[11px] tabular-nums ${
               own ? "text-right text-slate-400" : "text-slate-400"
             }`}
             title={new Date(message.sentAt).toLocaleString()}
@@ -1161,7 +1161,7 @@ function MessageActions({
                 ) : null}
               </button>
               {rewriteError ? (
-                <div className="border-t border-slate-100 px-3 py-1.5 text-[10px] text-red-700">
+                <div className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-red-700">
                   {rewriteError}
                 </div>
               ) : null}
@@ -1568,7 +1568,7 @@ function NewChatModal({
                     />
                   </label>
                   <div className="rounded-md border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-600">
-                    <div className="text-[10px] uppercase tracking-wide text-slate-500">
+                    <div className="text-[11px] uppercase tracking-wide text-slate-500">
                       Members ({projectTeammateIds.length + 1} including you)
                     </div>
                     <p className="mt-0.5 line-clamp-3">
@@ -1626,7 +1626,7 @@ function NewChatModal({
                           <PresenceDot lastActivity={m.lastActivity} now={now} />
                         </div>
                         <span className="flex-1 truncate">{m.name}</span>
-                        <span className="font-mono text-[10px] text-slate-400">{m.code}</span>
+                        <span className="font-mono text-[11px] text-slate-400">{m.code}</span>
                       </label>
                     </li>
                   );

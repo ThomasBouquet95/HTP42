@@ -154,11 +154,11 @@ function TemplateCard({
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-900">{def.name}</span>
             {isCustom ? (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
                 Customised
               </span>
             ) : (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 Default
               </span>
             )}
@@ -362,7 +362,7 @@ function StatusPill({ status }: { status: string }) {
   const sent = status.toLowerCase() === "sent";
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
         sent ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
       }`}
     >
@@ -397,7 +397,7 @@ function LogRow({ log }: { log: EmailLogRow }) {
             {attachmentCount > 0 ? (
               <span
                 title={log.attachments}
-                className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500"
+                className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500"
               >
                 📎 {attachmentCount}
               </span>
@@ -483,7 +483,7 @@ function TypeTab({
     >
       {label}
       <span
-        className={`rounded-full px-1.5 text-[10px] font-semibold ${
+        className={`rounded-full px-1.5 text-[11px] font-semibold ${
           active ? "bg-brand-200 text-brand-800" : "bg-slate-100 text-slate-500"
         }`}
       >

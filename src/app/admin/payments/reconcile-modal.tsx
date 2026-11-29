@@ -218,7 +218,7 @@ function ResultsView({
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="w-8 px-2 py-2" />
                 <th className="px-2 py-2 text-left font-medium">Payment</th>
@@ -265,7 +265,7 @@ function ProposalRow({
       </td>
       <td className="px-2 py-2">
         <div className="font-medium text-slate-800 demo-blur">{p.paymentName}</div>
-        <div className="text-[10px] text-slate-400">
+        <div className="text-[11px] text-slate-400">
           {p.paymentCode} · {p.direction}
         </div>
         <div className="tabular-nums text-slate-600 demo-blur">
@@ -275,7 +275,7 @@ function ProposalRow({
       <td className="px-2 py-2">
         <div className="truncate max-w-[16rem] font-medium text-slate-800 demo-blur">{p.txLabel}</div>
         {p.txReference ? (
-          <div className="truncate max-w-[16rem] text-[10px] text-slate-400">{p.txReference}</div>
+          <div className="truncate max-w-[16rem] text-[11px] text-slate-400">{p.txReference}</div>
         ) : null}
         <div className="tabular-nums text-slate-600 demo-blur">
           {fmtMoney(p.txAmount, p.txCurrency)} · {fmtDate(p.txDate)}
@@ -283,9 +283,9 @@ function ProposalRow({
       </td>
       <td className="px-2 py-2">
         <ConfidencePill confidence={p.confidence} />
-        <div className="mt-1 text-[10px] text-slate-500">{p.reasons.join(" · ")}</div>
+        <div className="mt-1 text-[11px] text-slate-500">{p.reasons.join(" · ")}</div>
         {p.paymentCurrency !== p.txCurrency ? (
-          <div className="mt-0.5 text-[10px] text-slate-400">matched via EUR value</div>
+          <div className="mt-0.5 text-[11px] text-slate-400">matched via EUR value</div>
         ) : null}
       </td>
     </tr>
@@ -300,7 +300,7 @@ function ConfidencePill({ confidence }: { confidence: ReconProposal["confidence"
         ? "border-amber-200 bg-amber-50 text-amber-700"
         : "border-slate-200 bg-slate-100 text-slate-500";
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls}`}>
       {confidence}
     </span>
   );

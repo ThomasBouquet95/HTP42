@@ -74,7 +74,7 @@ export function ReportIssueButton({ variant = "pill" }: { variant?: "pill" | "me
         title="Report an issue or suggest an improvement"
         className={
           variant === "menu"
-            ? "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
+            ? "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100"
             : "inline-flex items-center gap-1.5 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 hover:bg-orange-100"
         }
       >

@@ -139,7 +139,7 @@ export function FounderEarningsSummary({
   if (!earnings.length) return null;
 
   return (
-    <section className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="mb-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
       {/* Hero: eyebrow, total for the current view, and the per-year breakdown. */}
       <div className="border-b border-slate-100 bg-gradient-to-br from-brand-50/60 to-white px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -192,7 +192,7 @@ export function FounderEarningsSummary({
             </Button>
           </div>
         </div>
-        <p className="mt-1 text-[10px] text-slate-400">
+        <p className="mt-1 text-[11px] text-slate-400">
           New submitted timesheets record an earning automatically. Use this to backfill past weeks.
         </p>
       </div>
@@ -243,7 +243,7 @@ export function FounderEarningsSummary({
       {/* Table */}
       <div className="overflow-x-auto px-1 pb-2">
         <table className="min-w-full text-xs">
-          <thead className="text-[10px] uppercase tracking-wide text-slate-400">
+          <thead className="text-[11px] uppercase tracking-wide text-slate-400">
             <tr className="text-left">
               <th className="px-3 py-1.5 font-medium">Date</th>
               <th className="px-3 py-1.5 font-medium">Project</th>
@@ -266,7 +266,7 @@ export function FounderEarningsSummary({
                     {projectName.get(e.projectCode) || e.projectCode || "—"}
                   </div>
                   {projectName.get(e.projectCode) && e.projectCode ? (
-                    <div className="text-[10px] text-slate-400">{e.projectCode}</div>
+                    <div className="text-[11px] text-slate-400">{e.projectCode}</div>
                   ) : null}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-500">

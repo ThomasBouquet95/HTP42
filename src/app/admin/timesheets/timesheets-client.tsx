@@ -328,7 +328,7 @@ export function AdminTimesheetsClient({ timesheets, invoices, paymentByInvoiceId
       label: "Review",
       badge:
         underReviewCount > 0 ? (
-          <span className="inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
+          <span className="inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">
             {underReviewCount}
           </span>
         ) : undefined,
@@ -462,11 +462,11 @@ export function AdminTimesheetsClient({ timesheets, invoices, paymentByInvoiceId
                     <WeekChip startIso={t.startDate} endIso={t.endDate} />
                   </td>
                   <td className="px-2 py-1.5">
-                    <div className="font-mono text-[10px] text-slate-500">{t.memberCode}</div>
+                    <div className="font-mono text-[11px] text-slate-500">{t.memberCode}</div>
                     <div className="demo-blur">{t.memberName || "—"}</div>
                   </td>
                   <td className="px-2 py-1.5">
-                    <div className="font-mono text-[10px] text-slate-500">{t.staffingCode}</div>
+                    <div className="font-mono text-[11px] text-slate-500">{t.staffingCode}</div>
                     <div className="truncate max-w-[16rem] demo-blur">{t.projectName || t.projectCode || "—"}</div>
                   </td>
                   <td className="px-2 py-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -597,7 +597,7 @@ function RelatedInvoices({
 }) {
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
         Related invoices
       </div>
       {invoices.length === 0 ? (
@@ -640,7 +640,7 @@ function RelatedInvoices({
                   {payment ? (
                     <a
                       href={`/admin/payments?payment=${encodeURIComponent(payment.id)}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] text-brand-700 hover:bg-brand-100"
+                      className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-1.5 py-0.5 font-mono text-[11px] text-brand-700 hover:bg-brand-100"
                       title={`Open payment${payment.status ? ` (${payment.status})` : ""}`}
                     >
                       Payment #{payment.code}

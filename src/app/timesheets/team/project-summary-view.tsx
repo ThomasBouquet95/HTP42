@@ -70,7 +70,7 @@ export function ProjectSummaryView({ summary, variant = "full" }: Props) {
         <section className="border-b border-slate-200 pb-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 Whole project
               </span>
               <MiniKpi label="Team" value={String(members.length)} />
@@ -235,7 +235,7 @@ function KpiTile({
     tone === "warn" ? "text-amber-700" : tone === "ok" ? "text-brand-700" : "text-slate-900";
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
         {label}
       </div>
       <div className={`mt-0.5 text-base font-semibold tabular-nums ${v}`}>{value}</div>
@@ -258,7 +258,7 @@ function MiniKpi({
     tone === "warn" ? "text-amber-700" : tone === "ok" ? "text-brand-700" : "text-slate-900";
   return (
     <div className="leading-tight">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
         {label}
       </div>
       <div className={`text-sm font-semibold tabular-nums ${v}`}>{value}</div>
@@ -299,7 +299,7 @@ function TeamBubbleRow({
             ) : null}
             <span
               title={label}
-              className={`relative h-9 w-9 rounded-full ring-2 ${ringCls} overflow-hidden flex items-center justify-center text-[12px] font-semibold transition-transform group-hover:scale-110 ${
+              className={`relative h-9 w-9 rounded-full ring-2 ${ringCls} overflow-hidden flex items-center justify-center text-xs font-semibold transition-transform group-hover:scale-110 ${
                 m.photoUrl ? "" : fallbackBg
               }`}
             >
@@ -310,7 +310,7 @@ function TeamBubbleRow({
                 initials(m.memberName || m.memberCode)
               )}
             </span>
-            <span className="mt-1 max-w-[6.5rem] truncate text-[10px] text-slate-600 text-center">
+            <span className="mt-1 max-w-[6.5rem] truncate text-[11px] text-slate-600 text-center">
               {m.memberName || m.memberCode}
             </span>
             <span
@@ -505,7 +505,7 @@ function ProjectWeeksTab({
                     <tr className="bg-slate-50">
                       <td colSpan={members.length + 2} className="px-3 pb-3 pt-1">
                         <div className="mb-1.5 flex items-center gap-2 text-[11px] font-medium text-slate-600">
-                          <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-[9px] font-semibold text-brand-700">
+                          <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700">
                             {openMember.photoUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={openMember.photoUrl} alt="" className="h-full w-full object-cover" />
@@ -638,7 +638,7 @@ function TimesheetDetail({ timesheet: t }: { timesheet: MemberTimesheet }) {
   return (
     <div className="htp-expand-in overflow-hidden rounded-md border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-3 py-1.5 text-[11px] text-slate-500">
-        <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-white">
+        <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-white">
           {t.timesheetCode}
         </span>
         <span>{formatWeekRange(t.startDate, t.endDate)}</span>
@@ -648,7 +648,7 @@ function TimesheetDetail({ timesheet: t }: { timesheet: MemberTimesheet }) {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="text-[10px] uppercase tracking-wide text-slate-400">
+          <thead className="text-[11px] uppercase tracking-wide text-slate-400">
             <tr>
               <th className="w-28 px-3 py-1 text-left font-medium">Day</th>
               <th className="w-16 px-3 py-1 text-right font-medium">Hours</th>

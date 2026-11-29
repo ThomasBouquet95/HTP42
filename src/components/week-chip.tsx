@@ -68,7 +68,7 @@ export function WeekChip({ startIso, endIso, variant = "chip", className }: Prop
       >
         {formatWeekRange(startIso, endIso)}
         {split ? (
-          <span className="rounded bg-amber-100 px-1 text-[9px] font-semibold uppercase tracking-wide text-amber-800">
+          <span className="rounded bg-amber-100 px-1 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
             → {splitShort}
           </span>
         ) : null}
@@ -119,9 +119,9 @@ function WeekCalendar({ startIso }: { startIso: string }) {
     <div className="select-none normal-case tracking-normal">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-xs font-semibold text-slate-700">{monthLabel}</span>
-        <span className="text-[10px] uppercase tracking-wide text-slate-400">Week</span>
+        <span className="text-[11px] uppercase tracking-wide text-slate-400">Week</span>
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+      <div className="grid grid-cols-7 gap-y-0.5 text-[11px] uppercase tracking-wide text-slate-400">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => (
           <div key={w} className="text-center">
             {w}

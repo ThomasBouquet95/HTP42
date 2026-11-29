@@ -150,7 +150,7 @@ export default async function AdminTimesheetsPage({
         <MigrateStatusesBanner invoicedCount={invoicedLegacy} paidCount={paidLegacy} />
         <ApproveBacklogBanner count={backlogCount} cutoffLabel={backlogCutoffLabel} />
         <div className="mb-4 flex items-baseline gap-3">
-          <h1 className="text-base sm:text-lg font-semibold">
+          <h1 className="text-lg font-semibold tracking-tight">
             {isProjectManager ? "Project timesheets" : "All timesheets"}
           </h1>
           <span className="text-xs text-slate-500">

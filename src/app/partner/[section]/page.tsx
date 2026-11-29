@@ -36,7 +36,21 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
     ]);
     body = (
       <PartnerNetwork
-        members={members}
+        // Partners get the directory only: internal notes, rates and bank details
+        // are blanked server-side so they never reach the browser.
+        members={members.map((m) => ({
+          ...m,
+          internalNote: "",
+          internalNotes: [],
+          dailyRate: null,
+          htp42DailyRate: null,
+          bankAccountName: "",
+          bankAccountAddress: "",
+          iban: "",
+          billingCompanyName: "",
+          billingCompanyCountry: "",
+          billingCompanyAddress: "",
+        }))}
         staffings={staffings.map((s) => ({
           memberRecordIds: s.memberRecordIds,
           status: s.status,

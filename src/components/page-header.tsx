@@ -17,7 +17,7 @@ export function PageHeader({
 }) {
   return (
     <div className={`mb-4 flex flex-wrap items-baseline gap-3 ${className ?? ""}`}>
-      <h1 className="text-base sm:text-lg font-semibold text-slate-900">{title}</h1>
+      <h1 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h1>
       {subtitle ? <span className="text-xs text-slate-500">{subtitle}</span> : null}
       {actions ? <div className="ml-auto flex items-center gap-2 self-center">{actions}</div> : null}
     </div>

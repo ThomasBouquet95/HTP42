@@ -591,7 +591,7 @@ function Column({
           <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
             {status}
           </h2>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-slate-600">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
             {tasks.length}
           </span>
         </div>
@@ -666,7 +666,7 @@ function TaskCard({
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-slate-900 truncate">{t.title}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
             <PrioritySelect task={t} onChange={onPriorityChange} />
             {personal ? (
               <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-1.5 py-0.5 font-medium">
@@ -702,7 +702,7 @@ function TaskCard({
         <select
           value={t.status}
           onChange={(e) => onStatusChange(t, e.target.value as TaskStatus)}
-          className={`rounded-md border px-1.5 py-0.5 text-[10px] ${statusSelectCls(t.status)}`}
+          className={`rounded-md border px-1.5 py-0.5 text-[11px] ${statusSelectCls(t.status)}`}
           aria-label="Change status"
           onClick={(e) => e.stopPropagation()}
         >
@@ -738,7 +738,7 @@ function TaskCard({
                   setExpanded((p) => !p);
                 }}
                 aria-expanded={expanded}
-                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[10px] font-medium text-brand-700 hover:bg-brand-50"
+                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
               >
                 <svg
                   viewBox="0 0 16 16"
@@ -865,7 +865,7 @@ function TaskList({
                   <div className="font-medium text-slate-900">{t.title}</div>
                   {personal ? (
                     <div className="mt-0.5">
-                      <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-1.5 py-0.5 text-[10px] font-medium">
+                      <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-1.5 py-0.5 text-[11px] font-medium">
                         Personal
                       </span>
                     </div>
@@ -874,7 +874,7 @@ function TaskList({
                 <td className="px-3 py-2">
                   {project ? (
                     <span
-                      className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 text-slate-700 px-1.5 py-0.5 text-[10px] font-medium font-mono"
+                      className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 text-slate-700 px-1.5 py-0.5 text-[11px] font-medium font-mono"
                       title={project?.name ?? t.projectName}
                     >
                       {project?.code || t.projectCode}
@@ -887,7 +887,7 @@ function TaskList({
                   <select
                     value={t.status}
                     onChange={(e) => onStatusChange(t, e.target.value as TaskStatus)}
-                    className={`rounded-md border px-1.5 py-0.5 text-[10px] ${statusSelectCls(t.status)}`}
+                    className={`rounded-md border px-1.5 py-0.5 text-[11px] ${statusSelectCls(t.status)}`}
                     aria-label="Change status"
                   >
                     {TASK_STATUSES.map((s) => (
@@ -959,7 +959,7 @@ function TaskList({
                               <button
                                 type="button"
                                 onClick={() => toggleExpanded(t.id)}
-                                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[10px] font-medium text-brand-700 hover:bg-brand-50"
+                                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
                                 aria-expanded={isExpanded}
                               >
                                 <svg
@@ -1190,7 +1190,7 @@ function TaskModal({
               {editing ? "Edit task" : "New task"}
             </h2>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                 isPersonal
                   ? "bg-brand-50 text-brand-700"
                   : "bg-slate-100 text-slate-700"
@@ -1240,7 +1240,7 @@ function TaskModal({
                   );
                 })}
               </div>
-              <span className="ml-2 text-[10px] text-slate-500">
+              <span className="ml-2 text-[11px] text-slate-500">
                 {isPersonal
                   ? "Only you can see this task, even if linked to a project."
                   : "Visible to everyone staffed on the linked project."}
@@ -1262,7 +1262,7 @@ function TaskModal({
               autoFocus
             />
             {!isOwner ? (
-              <span className="mt-1 block text-[10px] text-slate-500">
+              <span className="mt-1 block text-[11px] text-slate-500">
                 Only the creator can change the title or subtasks.
               </span>
             ) : null}
@@ -1450,10 +1450,10 @@ function TaskModal({
                           disabled={!isOwner}
                           className="rounded border-slate-300"
                         />
-                        <span className="font-mono text-[10px] text-slate-500">{m.code}</span>
+                        <span className="font-mono text-[11px] text-slate-500">{m.code}</span>
                         <span className="truncate">{m.name}</span>
                         {m.id === currentMemberId ? (
-                          <span className="ml-auto text-[10px] text-slate-400">(you)</span>
+                          <span className="ml-auto text-[11px] text-slate-400">(you)</span>
                         ) : null}
                       </label>
                     );
@@ -1461,7 +1461,7 @@ function TaskModal({
                 )}
               </div>
               {!isOwner ? (
-                <span className="mt-1 block text-[10px] text-slate-500">
+                <span className="mt-1 block text-[11px] text-slate-500">
                   Only the creator can change the assignees.
                 </span>
               ) : null}
@@ -1522,7 +1522,7 @@ function PrioritySelect({
   return (
     <label
       onClick={(e) => e.stopPropagation()}
-      className={`relative inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}
+      className={`relative inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}
       title="Change priority"
     >
       <span>{value}</span>
@@ -1588,7 +1588,7 @@ function AssigneeAvatars({
       })}
       {overflow > 0 ? (
         <span
-          className="relative inline-flex items-center justify-center rounded-full bg-slate-200 text-[10px] font-medium text-slate-600 ring-1 ring-white"
+          className="relative inline-flex items-center justify-center rounded-full bg-slate-200 text-[11px] font-medium text-slate-600 ring-1 ring-white"
           style={{ width: size, height: size }}
           title={`+${overflow} more`}
         >
@@ -1596,7 +1596,7 @@ function AssigneeAvatars({
         </span>
       ) : null}
       {isAssigned && size <= 18 ? (
-        <span className="ml-1 text-[10px] text-slate-500">(you)</span>
+        <span className="ml-1 text-[11px] text-slate-500">(you)</span>
       ) : null}
     </div>
   );
@@ -1722,7 +1722,7 @@ function PlusIcon() {
 // Small neutral count pill for the Personal/Shared segmented tabs.
 function TabCount({ n }: { n: number }) {
   return (
-    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-slate-600">
+    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
       {n}
     </span>
   );

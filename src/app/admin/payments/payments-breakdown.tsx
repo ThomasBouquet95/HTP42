@@ -301,7 +301,7 @@ function SummaryCard({
   const committedLabel = tone === "success" ? "to receive" : "to be paid";
   return (
     <div className={`rounded-lg border p-3 ${card}`}>
-      <div className={`text-[10px] uppercase tracking-wide ${label}`}>{title}</div>
+      <div className={`text-[11px] uppercase tracking-wide ${label}`}>{title}</div>
       <div className={`mt-1 text-lg font-semibold tabular-nums demo-blur ${value}`}>
         {eur(total)} <span className="text-[11px] font-normal opacity-70">total</span>
       </div>
@@ -333,7 +333,7 @@ function NetCard({
   const projected = received + committedIn - (sent + committedOut);
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">
         Net projected (inflows − outflows, incl. to receive / to be paid)
       </div>
       <div className={`mt-1 text-lg font-semibold tabular-nums demo-blur ${projected >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
@@ -350,7 +350,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: "suc
   const color = tone === "success" ? "text-emerald-700" : tone === "warning" ? "text-amber-700" : "text-slate-900";
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`mt-1 text-lg font-semibold tabular-nums demo-blur ${color}`}>{value}</div>
     </div>
   );
@@ -537,7 +537,7 @@ function PaymentRow({
         </svg>
         <div className="min-w-0 flex-1">
           <div className="truncate text-slate-800 demo-blur">{counterparty(p)}</div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[11px] text-slate-400">
             <span className="font-mono">{p.paymentCode || "—"}</span>
             {p.invoiceReference ? ` · ${p.invoiceReference}` : ""}
             {p.paymentDate ? ` · paid ${p.paymentDate}` : p.dueDate ? ` · due ${p.dueDate}` : ""}
@@ -621,7 +621,7 @@ function PaymentRow({
 function Detail({ label, value, blur }: { label: string; value: string; blur?: boolean }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-700 ${blur ? "demo-blur" : ""}`}>{value}</dd>
     </div>
   );

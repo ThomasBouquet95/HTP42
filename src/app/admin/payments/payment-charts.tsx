@@ -400,7 +400,7 @@ function BreakdownGroup({
     <section>
       <div className="flex items-baseline justify-between mb-2">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</span>
-        <span className="text-[10px] tabular-nums text-slate-500">Total €{fmt(total)}</span>
+        <span className="text-[11px] tabular-nums text-slate-500">Total €{fmt(total)}</span>
       </div>
       <ul className="space-y-2">
         {rows.map((r) => {
@@ -413,7 +413,7 @@ function BreakdownGroup({
                 <span className="text-slate-700">
                   {r.status}
                   {isPlanned ? (
-                    <span className="ml-1 text-[9px] uppercase tracking-wide text-slate-400">planned</span>
+                    <span className="ml-1 text-[11px] uppercase tracking-wide text-slate-400">planned</span>
                   ) : null}
                 </span>
                 <span className="tabular-nums text-slate-600">€{fmt(r.value)}</span>

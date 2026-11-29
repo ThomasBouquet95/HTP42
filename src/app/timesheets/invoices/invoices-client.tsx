@@ -158,7 +158,7 @@ export function InvoicesClient({
 
       <div className="rounded-lg border border-slate-200 bg-white overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="text-left px-3 py-2 font-medium">Submitted</th>
               <th className="text-left px-3 py-2 font-medium">Staffing</th>
@@ -200,7 +200,7 @@ export function InvoicesClient({
                       : "—"}
                   </td>
                   <td className="px-3 py-2">
-                    <div className="font-mono text-[10px] text-brand-700">
+                    <div className="font-mono text-[11px] text-brand-700">
                       {inv.staffingCode || inv.projectCode || "—"}
                     </div>
                     <div className="truncate max-w-[18rem]">{inv.projectName || "—"}</div>
@@ -219,19 +219,19 @@ export function InvoicesClient({
                       <span className="text-slate-300 text-[11px]">—</span>
                     )}
                     {effStatus === "Paid" && paymentDateByInvoiceId[inv.id] ? (
-                      <div className="mt-0.5 text-[10px] text-emerald-700">
+                      <div className="mt-0.5 text-[11px] text-emerald-700">
                         Paid on {formatFriendlyDate(paymentDateByInvoiceId[inv.id])}
                       </div>
                     ) : null}
                     {inv.emailError ? (
                       <div
-                        className="mt-0.5 text-[9px] uppercase tracking-wide text-amber-700"
+                        className="mt-0.5 text-[11px] uppercase tracking-wide text-amber-700"
                         title={inv.emailError}
                       >
                         Email failed, admin notified
                       </div>
                     ) : !inv.emailSent && effStatus !== "Cancelled" ? (
-                      <div className="mt-0.5 text-[9px] uppercase tracking-wide text-slate-400">
+                      <div className="mt-0.5 text-[11px] uppercase tracking-wide text-slate-400">
                         Email pending
                       </div>
                     ) : null}
@@ -488,7 +488,7 @@ function NewInvoiceModal({
                         setSelectedTimesheetIds(new Set(selectableIds));
                       }
                     }}
-                    className="text-[10px] font-medium text-brand-700 hover:underline"
+                    className="text-[11px] font-medium text-brand-700 hover:underline"
                   >
                     {selectableIds.length > 0 && selectableIds.every((id) => selectedTimesheetIds.has(id))
                       ? "Clear all"
@@ -537,7 +537,7 @@ function NewInvoiceModal({
                           }}
                           className="rounded border-slate-300 disabled:opacity-50"
                         />
-                        <span className="font-mono text-[10px] text-slate-500">
+                        <span className="font-mono text-[11px] text-slate-500">
                           {t.timesheetCode}
                         </span>
                         <span>Week of {t.startDate ?? "—"}</span>
@@ -609,7 +609,7 @@ function NewInvoiceModal({
           <label className="block">
             <span className="text-[11px] uppercase tracking-wide font-medium text-slate-500">
               Invoice PDF <span className="text-red-500">*</span>
-              <span className="ml-1 text-[10px] normal-case font-normal text-slate-400">
+              <span className="ml-1 text-[11px] normal-case font-normal text-slate-400">
                 (max 2 MB)
               </span>
             </span>
@@ -621,7 +621,7 @@ function NewInvoiceModal({
               className="mt-1 block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100"
             />
             {file ? (
-              <span className="mt-1 block text-[10px] text-slate-500">
+              <span className="mt-1 block text-[11px] text-slate-500">
                 {file.name} · {(file.size / 1024).toFixed(0)} KB
               </span>
             ) : null}

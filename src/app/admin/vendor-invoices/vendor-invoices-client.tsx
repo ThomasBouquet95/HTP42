@@ -529,7 +529,7 @@ function InvoiceDetails({
         <Field label="Amount (EUR)" value={money(invoice.amountEur, "EUR")} blur />
         <Field label="Project code" value={invoice.projectCode || "—"} />
         <div>
-          <dt className="text-[10px] uppercase tracking-wide text-slate-400">Status</dt>
+          <dt className="text-[11px] uppercase tracking-wide text-slate-400">Status</dt>
           <dd className="mt-0.5">
             <StatusPill status={status} />
           </dd>
@@ -586,7 +586,7 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-700 ${blur ? "demo-blur" : ""}`}>{value}</dd>
     </div>
   );

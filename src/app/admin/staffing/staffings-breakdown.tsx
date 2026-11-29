@@ -118,7 +118,7 @@ function TimesheetRow({ t }: { t: StaffingTimesheet }) {
         <span className="min-w-[8rem] flex-1 text-slate-700">
           {t.startDate ? formatWeekRange(t.startDate, t.endDate ?? t.startDate) : t.timesheetCode || "—"}
         </span>
-        <span className="font-mono text-[10px] text-slate-400">{t.timesheetCode}</span>
+        <span className="font-mono text-[11px] text-slate-400">{t.timesheetCode}</span>
         <StatusPill status={t.status || "—"} />
         <span className="tabular-nums text-slate-500">{(t.totalHours || 0).toFixed(1)} h</span>
       </button>
@@ -148,7 +148,7 @@ function TimesheetRow({ t }: { t: StaffingTimesheet }) {
 function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`text-slate-700 demo-blur ${mono ? "font-mono text-[11px]" : "text-xs"}`}>{value || "—"}</div>
     </div>
   );
@@ -186,14 +186,14 @@ function StaffingRow({
           <span className="min-w-0">
             <span className="block truncate text-sm text-slate-800 demo-blur">{primary}</span>
             {primaryCode ? (
-              <span className="block truncate font-mono text-[10px] text-slate-400">{primaryCode}</span>
+              <span className="block truncate font-mono text-[11px] text-slate-400">{primaryCode}</span>
             ) : null}
           </span>
         </button>
         {secondary ? (
           <span className="hidden min-w-[7rem] flex-1 truncate text-xs text-slate-500 sm:block">{secondary}</span>
         ) : null}
-        <span className="hidden font-mono text-[10px] text-slate-400 md:block" title="Staffing code">
+        <span className="hidden font-mono text-[11px] text-slate-400 md:block" title="Staffing code">
           {s.staffingCode || "—"}
         </span>
         <span className="text-xs tabular-nums text-slate-500 demo-blur">
@@ -223,7 +223,7 @@ function StaffingRow({
           </dl>
 
           <div className="mt-3">
-            <div className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">
+            <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">
               Timesheets submitted · {timesheets.length}
             </div>
             {timesheets.length === 0 ? (
@@ -283,7 +283,7 @@ function Group({
         <Chevron open={open} />
         <span className="min-w-0 flex-1">
           <span className="truncate text-sm font-semibold text-slate-900 demo-blur">{title}</span>
-          {subtitle ? <span className="ml-2 font-mono text-[10px] text-slate-400">{subtitle}</span> : null}
+          {subtitle ? <span className="ml-2 font-mono text-[11px] text-slate-400">{subtitle}</span> : null}
         </span>
         <span className="text-[11px] text-slate-400">
           {rows.length} staffing{rows.length === 1 ? "" : "s"}
@@ -359,7 +359,7 @@ function Rail({
                       {i.label}
                     </span>
                     {i.sublabel ? (
-                      <span className="block truncate font-mono text-[10px] text-slate-400">{i.sublabel}</span>
+                      <span className="block truncate font-mono text-[11px] text-slate-400">{i.sublabel}</span>
                     ) : null}
                   </span>
                   <span className="shrink-0 text-[11px] text-slate-400">{i.count}</span>

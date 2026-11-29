@@ -131,8 +131,8 @@ export default async function DashboardHomePage() {
       {/* Header: greeting on the left, the one thing to do this week on the right. */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-slate-900">Welcome back, {firstName}</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500">
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">Welcome back, {firstName}</h1>
+          <p className="mt-0.5 text-xs text-slate-500">
             {activeProjects.length} active project{activeProjects.length === 1 ? "" : "s"} ·{" "}
             {hoursThisWeek.toFixed(1)} h logged this week
           </p>
@@ -141,7 +141,7 @@ export default async function DashboardHomePage() {
       </div>
 
       {/* Earnings: lifetime total next to this month, one hairline frame. */}
-      <section className="mt-5 grid overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
+      <section className="mt-5 grid overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 p-5">
           <Label>Total earned with HTP42</Label>
           <div className="mt-1.5 text-[34px] font-semibold leading-none tracking-tight tabular-nums text-slate-900">
@@ -193,7 +193,7 @@ export default async function DashboardHomePage() {
       </section>
 
       {/* Key figures: one frame, hairline dividers, no decoration. */}
-      <section className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-4">
+      <section className="mt-3 grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-4">
         <Stat
           label="Submission streak"
           value={streak > 0 ? `${streak} week${streak === 1 ? "" : "s"}` : "—"}
@@ -214,9 +214,9 @@ export default async function DashboardHomePage() {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         {/* Earnings chart */}
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+        <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-5">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-[13px] font-semibold text-slate-900">Earnings, last 12 months</h2>
+            <h2 className="text-xs font-semibold text-slate-900">Earnings, last 12 months</h2>
             <span className="text-[11px] text-slate-400">Paid + pending, in EUR</span>
           </div>
           <div className="mt-3">
@@ -225,9 +225,9 @@ export default async function DashboardHomePage() {
         </section>
 
         {/* Projects */}
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
+        <section className="min-w-0 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
-            <h2 className="text-[13px] font-semibold text-slate-900">Your projects</h2>
+            <h2 className="text-xs font-semibold text-slate-900">Your projects</h2>
             <Link href="/timesheets/projects" className="text-xs font-medium text-brand-700 hover:underline">
               View all
             </Link>
@@ -245,7 +245,7 @@ export default async function DashboardHomePage() {
                 return (
                   <li key={p.projectCode} className="border-t border-slate-100 px-5 py-3">
                     <div className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-900">{p.projectName || p.projectCode}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-900">{p.projectName || p.projectCode}</span>
                       {p.status ? <StatusPill status={p.status} className="shrink-0" /> : null}
                     </div>
                     <div className="mt-1 flex items-center gap-2">
@@ -300,13 +300,13 @@ function WeekAction({
   if (state === "submitted") {
     return (
       <div className="flex items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-700">
+        <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           This week is submitted
         </span>
-        <Link href="/timesheets/mine" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+        <Link href="/timesheets/mine" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">
           View timesheets
         </Link>
       </div>
@@ -314,13 +314,13 @@ function WeekAction({
   }
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-500">
+      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
         <span className={`h-1.5 w-1.5 rounded-full ${state === "draft" ? "bg-amber-500" : "bg-slate-300"}`} />
         {state === "draft"
           ? `${hoursThisWeek.toFixed(1)} h in draft${draftThisWeek > 0 ? ` · ${draftThisWeek} to submit` : ""}`
           : "Nothing logged this week"}
       </span>
-      <Link href="/timesheets/mine" className="rounded-md bg-brand-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-brand-700">
+      <Link href="/timesheets/mine" className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700">
         {state === "draft" ? "Review and submit" : "Log this week"}
       </Link>
     </div>
@@ -351,7 +351,7 @@ function Sparkline({ months }: { months: { paidEur: number; pendingEur: number }
         <polygon points={`0,${h} ${line} ${w},${h}`} fill="url(#htp42-spark)" />
         <polyline points={line} fill="none" stroke="#1E91F9" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div className="mt-1 flex justify-between text-[11px] text-slate-400">
         <span>12 months ago</span>
         <span>Now</span>
       </div>

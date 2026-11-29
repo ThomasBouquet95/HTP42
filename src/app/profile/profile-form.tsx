@@ -709,7 +709,7 @@ function Field({
           mono ? "font-mono uppercase" : ""
         }`}
       />
-      {help ? <p className="mt-1 text-[10px] text-slate-500">{help}</p> : null}
+      {help ? <p className="mt-1 text-[11px] text-slate-500">{help}</p> : null}
     </label>
   );
 }

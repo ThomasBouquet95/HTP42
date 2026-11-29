@@ -261,7 +261,7 @@ export function SignInActivityClient({
                   <td className="px-2 py-1.5">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="relative shrink-0">
-                        <div className="h-7 w-7 rounded-full overflow-hidden bg-brand-50 text-brand-700 flex items-center justify-center text-[10px] font-semibold">
+                        <div className="h-7 w-7 rounded-full overflow-hidden bg-brand-50 text-brand-700 flex items-center justify-center text-[11px] font-semibold">
                           {r.photoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={r.photoUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -273,7 +273,7 @@ export function SignInActivityClient({
                       </div>
                       <div className="min-w-0">
                         <div className="text-slate-900 truncate demo-blur">{r.fullName || "—"}</div>
-                        <div className="text-[10px] text-slate-500 truncate demo-blur">
+                        <div className="text-[11px] text-slate-500 truncate demo-blur">
                           {r.email || "—"}
                         </div>
                       </div>
@@ -354,14 +354,14 @@ function PresenceLabel({
   const diff = now - t;
   if (diff < ONLINE_MS) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-emerald-100">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-emerald-100">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Online
       </span>
     );
   }
   if (diff < RECENT_MS) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-amber-100">
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-amber-100">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> {formatAgo(diff)}
       </span>
     );
@@ -386,7 +386,7 @@ function LastSignInCell({ iso, now }: { iso: string; now: number }) {
   return (
     <span title={`${date} ${time}`}>
       <span className="text-slate-700">{ago}</span>
-      <span className="text-[10px] text-slate-400 ml-1">{date}</span>
+      <span className="text-[11px] text-slate-400 ml-1">{date}</span>
     </span>
   );
 }
@@ -694,7 +694,7 @@ function BarChart({ buckets, tone }: { buckets: Bucket[]; tone: "brand" | "emera
         })}
       </svg>
       {hoverIdx != null ? (
-        <div className="pointer-events-none absolute right-2 top-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] shadow-sm">
+        <div className="pointer-events-none absolute right-2 top-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] shadow-sm">
           <div className="font-semibold text-slate-700">
             {formatDayLabel(buckets[hoverIdx].key, true)}
           </div>

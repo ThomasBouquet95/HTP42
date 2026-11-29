@@ -43,7 +43,7 @@ function Tabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(t.key)}
             title={t.readOnly ? "Read-only" : "You can add and edit here"}
-            className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2 pt-1 text-[13px] font-medium transition-colors ${
+            className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2 pt-1 text-xs font-medium transition-colors ${
               active ? "border-brand-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >

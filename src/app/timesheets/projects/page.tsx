@@ -128,7 +128,7 @@ export default async function MyProjectsPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <TimesheetsTabs active="projects" />
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h1 className="text-base sm:text-lg font-semibold">Projects</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Projects</h1>
         <SubmitTimesheetButton />
       </div>
       {/* FOUNDER-EARNINGS (temporary) — the founder's own read-back of recorded earnings. */}

@@ -259,13 +259,13 @@ export function TimesheetsByWeekView({
                   style={{ width: 132, minWidth: 132, maxWidth: 132 }}
                 >
                   <div className="flex flex-col items-end gap-0.5 normal-case tracking-normal">
-                    <span className="font-mono text-[10px] text-brand-700 truncate w-full text-right">
+                    <span className="font-mono text-[11px] text-brand-700 truncate w-full text-right">
                       {c.projectCode || "—"}
                     </span>
                     <span className="block text-[11px] font-semibold text-slate-700 truncate w-full text-right" title={c.project}>
                       {c.project}
                     </span>
-                    <span className="font-mono text-[9px] text-slate-400 truncate w-full text-right">
+                    <span className="font-mono text-[11px] text-slate-400 truncate w-full text-right">
                       {c.code}
                     </span>
                   </div>
@@ -326,7 +326,7 @@ function WeekBlock({
             <span aria-hidden className="text-slate-500">{expanded ? "▾" : "▸"}</span>
             <span className="whitespace-nowrap">Week of {formatHumanDate(week.monday)}</span>
             {isCurrent ? (
-              <span className="rounded-full border border-slate-300 bg-white px-1.5 py-0 text-[9px] font-semibold tracking-wide text-slate-600 normal-case">
+              <span className="rounded-full border border-slate-300 bg-white px-1.5 py-0 text-[11px] font-semibold tracking-wide text-slate-600 normal-case">
                 This week
               </span>
             ) : null}
@@ -362,7 +362,7 @@ function WeekBlock({
               <tr key={k} className="border-t border-slate-100">
                 <td className="sticky left-0 z-10 bg-white px-3 py-1.5">
                   <div className="font-medium text-slate-800">{DAY_LABELS[k]}</div>
-                  {dayIso ? <div className="text-[10px] text-slate-500">{formatHumanDate(dayIso)}</div> : null}
+                  {dayIso ? <div className="text-[11px] text-slate-500">{formatHumanDate(dayIso)}</div> : null}
                 </td>
                 {columns.map((c) => {
                   const cell = week.cells[k].get(c.id);

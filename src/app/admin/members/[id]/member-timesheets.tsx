@@ -83,7 +83,7 @@ export function MemberTimesheets({ rows, total }: { rows: MemberTimesheetRow[]; 
                         {t.days.map((d) => (
                           <div key={d.label} className="rounded-md border border-slate-200 bg-white p-2">
                             <div className="flex items-baseline justify-between">
-                              <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                              <span className="text-[11px] uppercase tracking-wide text-slate-400">
                                 {d.label}
                               </span>
                               <span className="text-xs font-semibold tabular-nums text-slate-700">
@@ -101,7 +101,7 @@ export function MemberTimesheets({ rows, total }: { rows: MemberTimesheetRow[]; 
                         ))}
                       </div>
                       {t.code ? (
-                        <div className="mt-2 text-[10px] text-slate-400">
+                        <div className="mt-2 text-[11px] text-slate-400">
                           <span className="font-mono">{t.code}</span>
                         </div>
                       ) : null}

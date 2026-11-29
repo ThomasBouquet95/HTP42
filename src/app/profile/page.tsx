@@ -14,7 +14,7 @@ export default async function ProfilePage() {
 
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <h1 className="text-base sm:text-lg font-semibold mb-4">Your profile</h1>
+      <h1 className="text-lg font-semibold tracking-tight mb-4">Your profile</h1>
       <ProfileForm initial={member} />
     </main>
   );

@@ -40,3 +40,16 @@ Candidates was read from code rather than exercised with real records.
 2. Replace the two labelled-dropdown filter panels with filter chips (12).
 3. Member detail: two-column record layout with the key fields first (15).
 4. Review Payments, Contracts and the Candidates board again with real data.
+
+## Second pass
+
+- **Type scale**: 16 font sizes (8px to 15px, mixed per page) reduced to three working sizes: 11px labels, 13px text and tables, 14px emphasis. Page titles are all 18px. Nothing renders below 11px.
+- **Cards**: one treatment (8px radius, hairline border, no drop shadow).
+- **Sidebar**: admin sections are an accordion; Partner lists its three parts (Network, Business, Finance).
+- **Paired pages**: Members/Candidates, Projects/Opportunities and Clients/Client feedback each share a tab row and one sidebar entry.
+- **Home**: rebuilt (greeting plus the week's one action, earnings frame, flat key figures, chart beside projects).
+- **Monthly close**: summary in one frame, quieter table header, no zebra rows, follow-up note and date compacted.
+- **Tables on laptop screens**: secondary columns hide below 1280px; an expanded row can no longer widen its table.
+- **Partner data**: internal notes, rates, bank and billing details are blanked on the server before the member list is sent to a partner.
+
+Checked by script on every page: no sideways scrolling or clipped frames at 1280px and 1440px, and no runtime errors for admin, partner or member. At 1024px the Timesheets, Payments and Monthly close tables scroll inside their frame.

@@ -771,7 +771,7 @@ function CandidateCard({
   const fileRef = useRef<HTMLInputElement>(null);
   const onePagerRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow">
+    <div className="rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow">
       {/* Header: click to expand. */}
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-2.5 p-2.5 text-left">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
@@ -789,7 +789,7 @@ function CandidateCard({
           </span>
           {c.expertise ? <span className="mt-0.5 line-clamp-1 block text-[11px] text-slate-500">{c.expertise}</span> : null}
           {c.source || c.country ? (
-            <span className="mt-0.5 block text-[10px] text-slate-400">
+            <span className="mt-0.5 block text-[11px] text-slate-400">
               {c.source ? `via ${c.source}` : ""}
               {c.source && c.country ? " · " : ""}
               {c.country}
@@ -819,7 +819,7 @@ function CandidateCard({
           {/* Notes: dated, newest first. Preview only — click to read in full. */}
           <div className="mt-2">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                 Notes{c.notes.length ? ` · ${c.notes.length}` : ""}
               </span>
               <button
@@ -841,7 +841,7 @@ function CandidateCard({
                       onClick={() => onViewNote(n)}
                       className="block w-full rounded-md border border-slate-100 bg-slate-50/70 px-2 py-1 text-left hover:border-slate-200 hover:bg-slate-50"
                     >
-                      <span className="block text-[10px] text-slate-400">{noteDate(n.at)}</span>
+                      <span className="block text-[11px] text-slate-400">{noteDate(n.at)}</span>
                       <span className="line-clamp-2 text-[11px] text-slate-600">{n.text}</span>
                     </button>
                   </li>
@@ -853,7 +853,7 @@ function CandidateCard({
           {/* Documents: CV / one-slider + the HTP42 one-pager. */}
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1.5">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">CV</span>
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">CV</span>
               <DownloadChip url={c.cv?.url} title="Open CV / one-slider" emptyTitle="No file yet" />
               <input
                 ref={fileRef}
@@ -886,7 +886,7 @@ function CandidateCard({
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1.5">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">One-pager</span>
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">One-pager</span>
               <DownloadChip url={c.onePager?.url} title="Open one-pager" emptyTitle="No file yet" />
               <input
                 ref={onePagerRef}
@@ -973,7 +973,7 @@ function CandidateCard({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2">
-      <dt className="w-16 shrink-0 text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="w-16 shrink-0 text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className="min-w-0 flex-1 truncate text-slate-700">{children}</dd>
     </div>
   );

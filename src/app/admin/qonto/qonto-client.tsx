@@ -317,7 +317,7 @@ function AccountCard({
           <div className="flex items-center gap-2">
             <span className="truncate text-sm font-semibold text-slate-800">{a.name}</span>
             {a.main ? (
-              <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
+              <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">
                 Main
               </span>
             ) : null}
@@ -352,7 +352,7 @@ function AccountCard({
         <MiniStat label="Transactions" value={stats ? String(stats.count) : "0"} />
       </div>
       {truncated ? (
-        <div className="mt-1 text-[10px] text-amber-700">
+        <div className="mt-1 text-[11px] text-amber-700">
           Snapshot covers the most recent transactions only.
         </div>
       ) : null}
@@ -395,7 +395,7 @@ function MiniStat({ label, value, tone }: { label: string; value: string; tone?:
   const color = tone === "in" ? "text-emerald-700" : tone === "out" ? "text-rose-600" : "text-slate-700";
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`text-xs font-semibold tabular-nums demo-blur ${color}`}>{value}</div>
     </div>
   );
@@ -412,7 +412,7 @@ function AccountStatusPill({ status }: { status: string }) {
         : "border-amber-200 bg-amber-50 text-amber-700";
   const label = status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls}`}>
       {label}
     </span>
   );
@@ -776,7 +776,7 @@ function TransactionsView({
                           {linkedPayment ? <PaymentChip payment={linkedPayment} /> : null}
                         </div>
                         {t.reference ? (
-                          <div className="truncate max-w-[22rem] text-[10px] text-slate-400">{t.reference}</div>
+                          <div className="truncate max-w-[22rem] text-[11px] text-slate-400">{t.reference}</div>
                         ) : null}
                       </td>
                       <td className="px-2 py-2">
@@ -823,7 +823,7 @@ function TransactionsView({
                                 <dt className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-slate-400">
                                   Payment
                                 </dt>
-                                <dd className="min-w-0 flex-1 text-[12px]">
+                                <dd className="min-w-0 flex-1 text-xs">
                                   <Link
                                     href={`/admin/payments?payment=${linkedPayment.id}`}
                                     className="font-medium text-brand-700 hover:underline"
@@ -1225,7 +1225,7 @@ function TypePill({ side, type }: { side: "inflow" | "outflow"; type: string }) 
       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : "border-slate-200 bg-slate-100 text-slate-600";
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls}`}>
       {operationTypeLabel(type)}
     </span>
   );
@@ -1237,7 +1237,7 @@ function PaymentChip({ payment }: { payment: { code: string; id: string } }) {
       href={`/admin/payments?payment=${payment.id}`}
       onClick={(e) => e.stopPropagation()}
       title={`Reconciled with payment ${payment.code}`}
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[9px] font-semibold text-brand-700 hover:bg-brand-100"
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100"
     >
       <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M6.5 9.5l-2-2M9.5 6.5a2.5 2.5 0 0 0-3.5 0M6 10a2.5 2.5 0 0 0 3.5 0l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1250,7 +1250,7 @@ function PaymentChip({ payment }: { payment: { code: string; id: string } }) {
 function Count({ n }: { n: number }) {
   if (!n) return null;
   return (
-    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-600">
+    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-600">
       {n}
     </span>
   );
@@ -1270,7 +1270,7 @@ function Detail({
   return (
     <div className={`flex gap-2 ${full ? "sm:col-span-2" : ""}`}>
       <dt className="w-20 shrink-0 text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
-      <dd className={`min-w-0 flex-1 whitespace-pre-line text-[12px] demo-blur ${valueClassName}`}>{value}</dd>
+      <dd className={`min-w-0 flex-1 whitespace-pre-line text-xs demo-blur ${valueClassName}`}>{value}</dd>
     </div>
   );
 }
@@ -1330,7 +1330,7 @@ function ConnectPanel({
               <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 Detected on the server
               </div>
-              <ul className="mt-1 space-y-0.5 text-[12px]">
+              <ul className="mt-1 space-y-0.5 text-xs">
                 <EnvRow name="QONTO_LOGIN" present={hasLogin} />
                 <EnvRow name="QONTO_SECRET_KEY" present={hasSecret} />
               </ul>
@@ -1377,7 +1377,7 @@ function EnvRow({ name, present }: { name: string; present: boolean }) {
   return (
     <li className="flex items-center gap-2">
       <span
-        className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white ${
+        className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] font-bold text-white ${
           present ? "bg-emerald-500" : "bg-slate-300"
         }`}
         aria-hidden

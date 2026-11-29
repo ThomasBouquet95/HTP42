@@ -451,7 +451,7 @@ export function StaffingsAdminClient({
     return { overview: filtered.length, byproject: clients.size, bymember: memberIds.size };
   }, [filtered, projects]);
   const countBadge = (n: number) => (
-    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-600">
+    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-600">
       {n}
     </span>
   );
@@ -1066,7 +1066,7 @@ function StaffingDetails({ s, memberLabel }: { s: StaffingAdminRecord; memberLab
 function Field({ label, value, mono, blur }: { label: string; value: string; mono?: boolean; blur?: boolean }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-800 ${mono ? "font-mono text-[11px]" : ""} ${blur ? "demo-blur" : ""}`}>
         {value || "—"}
       </dd>

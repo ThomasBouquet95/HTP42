@@ -166,7 +166,7 @@ export function DatePopover({
             setMode((m) => (m === "picker" ? "text" : "picker"));
             setOpen(false);
           }}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] uppercase tracking-wide text-slate-400 hover:text-slate-700"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] uppercase tracking-wide text-slate-400 hover:text-slate-700"
           title="Switch between calendar picker and free-text input"
         >
           {mode === "picker" ? "txt" : "cal"}
@@ -283,7 +283,7 @@ function SingleDateCalendar({
           </svg>
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+      <div className="grid grid-cols-7 gap-y-0.5 text-[11px] uppercase tracking-wide text-slate-400">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => (
           <div key={w} className="text-center">
             {w}
@@ -313,7 +313,7 @@ function SingleDateCalendar({
           );
         })}
       </div>
-      <div className="mt-2 flex items-center justify-between text-[10px]">
+      <div className="mt-2 flex items-center justify-between text-[11px]">
         <button
           type="button"
           onClick={() => onPick(today)}
@@ -473,7 +473,7 @@ function MonthGrid({
           );
         })}
       </div>
-      <div className="mt-2 flex items-center justify-between text-[10px]">
+      <div className="mt-2 flex items-center justify-between text-[11px]">
         <button
           type="button"
           onClick={() => onPick(`${thisYear}-${String(thisMonth).padStart(2, "0")}`)}

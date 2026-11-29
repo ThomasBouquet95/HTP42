@@ -218,7 +218,7 @@ export function SurveysClient({
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="text-[10px] uppercase tracking-wide text-slate-400">Overall</div>
+                    <div className="text-[11px] uppercase tracking-wide text-slate-400">Overall</div>
                     {g.overallAvg == null ? (
                       <span className="text-xs text-slate-300">No responses</span>
                     ) : (

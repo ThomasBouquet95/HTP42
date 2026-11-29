@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { PageHeader } from "@/components/page-header";
+import { PageTabs, NETWORK_TABS } from "@/components/page-tabs";
 import { listCandidates, CANDIDATE_STATUSES } from "@/lib/airtable";
 import { CandidatesClient } from "./candidates-client";
 
@@ -15,6 +16,7 @@ export default async function AdminCandidatesPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <PageTabs tabs={NETWORK_TABS} />
       <PageHeader
         title="Candidates"
         subtitle={`· ${candidates.length} total · ${open} in pipeline`}

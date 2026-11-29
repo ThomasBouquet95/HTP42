@@ -158,17 +158,17 @@ function SingleMonthCalendar({
   const today = toIsoDate(new Date());
 
   const cellH = compact ? "h-6" : "h-7";
-  const cellTxt = compact ? "text-[10px]" : "text-[11px]";
+  const cellTxt = compact ? "text-[11px]" : "text-[11px]";
 
   return (
     <div className="select-none normal-case tracking-normal">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-xs font-semibold text-slate-700">{monthLabel}</span>
         {label ? (
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">{label}</span>
+          <span className="text-[11px] uppercase tracking-wide text-slate-400">{label}</span>
         ) : null}
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5 text-[9px] uppercase tracking-wide text-slate-400">
+      <div className="grid grid-cols-7 gap-y-0.5 text-[11px] uppercase tracking-wide text-slate-400">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => (
           <div key={w} className="text-center">
             {w}

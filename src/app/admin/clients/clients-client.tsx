@@ -297,7 +297,7 @@ export function ClientsAdminClient({ clients }: Props) {
                   <td className="px-2 py-1.5">
                     <DesPill value={c.subjectToDes} />
                     {c.subjectToDes === "Yes" ? (
-                      <div className="mt-0.5 font-mono text-[10px] text-slate-500 demo-blur">
+                      <div className="mt-0.5 font-mono text-[11px] text-slate-500 demo-blur">
                         {c.desNumber || <span className="text-slate-300">no number</span>}
                       </div>
                     ) : null}

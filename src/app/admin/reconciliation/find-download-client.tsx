@@ -198,11 +198,11 @@ export function FindDownloadClient({ accountantEmail }: { accountantEmail: strin
                         {m ? (
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className={`rounded px-1.5 py-0.5 text-[10px] ${r.status === "found" ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}>
+                              <span className={`rounded px-1.5 py-0.5 text-[11px] ${r.status === "found" ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200" : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"}`}>
                                 {r.status === "found" ? "match" : "review"}
                               </span>
                               <span className="text-slate-700">{m.label || "—"}</span>
-                              {!m.hasPdf ? <span className="text-[10px] text-rose-500">no PDF</span> : null}
+                              {!m.hasPdf ? <span className="text-[11px] text-rose-500">no PDF</span> : null}
                             </div>
                             <div className="mt-0.5 text-[11px] text-slate-400">
                               {[m.reference, eur(m.amountEur), m.dateIso].filter(Boolean).join(" · ")}

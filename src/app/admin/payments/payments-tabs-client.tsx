@@ -90,14 +90,14 @@ export function PaymentsTabsClient({
         <TabButton active={tab === "review"} onClick={() => setTab("review")}>
           Review
           {totalUnderReview > 0 ? (
-            <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
+            <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">
               {totalUnderReview}
             </span>
           ) : null}
         </TabButton>
         <TabButton active={tab === "payments"} onClick={() => setTab("payments")}>
           Overview
-          <span className="ml-1.5 text-[10px] text-slate-400">{payments.length}</span>
+          <span className="ml-1.5 text-[11px] text-slate-400">{payments.length}</span>
         </TabButton>
         <TabButton active={tab === "byproject"} onClick={() => setTab("byproject")}>
           By project
@@ -108,7 +108,7 @@ export function PaymentsTabsClient({
         <TabButton active={tab === "decisions"} onClick={() => setTab("decisions")}>
           Decision logs
           {decisions.length > 0 ? (
-            <span className="ml-1.5 text-[10px] text-slate-400">{decisions.length}</span>
+            <span className="ml-1.5 text-[11px] text-slate-400">{decisions.length}</span>
           ) : null}
         </TabButton>
       </div>

@@ -70,7 +70,7 @@ function Rail({
                       {i.label}
                     </span>
                     {i.sublabel ? (
-                      <span className="block truncate font-mono text-[10px] text-slate-400">{i.sublabel}</span>
+                      <span className="block truncate font-mono text-[11px] text-slate-400">{i.sublabel}</span>
                     ) : null}
                   </span>
                   <span className="shrink-0 text-[11px] text-slate-400">{i.count}</span>
@@ -87,7 +87,7 @@ function Rail({
 function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`text-slate-700 demo-blur ${mono ? "font-mono text-[11px]" : "text-xs"}`}>{value || "—"}</div>
     </div>
   );
@@ -140,7 +140,7 @@ function ProjectCard({
             {p.objective ? (
               <span className="mt-0.5 line-clamp-2 block text-xs text-slate-500 demo-blur">{p.objective}</span>
             ) : null}
-            <span className="mt-0.5 block truncate font-mono text-[10px] text-slate-400">{p.projectCode || "—"}</span>
+            <span className="mt-0.5 block truncate font-mono text-[11px] text-slate-400">{p.projectCode || "—"}</span>
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-2">
@@ -164,7 +164,7 @@ function ProjectCard({
 
       {open ? (
         <div className="border-t border-slate-100 bg-slate-50/60 px-3 py-2.5">
-          <div className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">
+          <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">
             Staffing · {staffings.length}
           </div>
           {staffings.length === 0 ? (

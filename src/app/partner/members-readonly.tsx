@@ -187,7 +187,7 @@ export function PartnerMembers({
                           <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600 demo-blur">{m.introduction}</p>
                         ) : null}
                         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2">
-                          <span className="text-[10px] uppercase tracking-wide text-slate-400">Documents</span>
+                          <span className="text-[11px] uppercase tracking-wide text-slate-400">Documents</span>
                           <DownloadChip url={m.cv?.url} title="Open CV" emptyTitle="No CV" />
                           <DownloadChip url={m.onePager?.url} title="Open one-pager" emptyTitle="No one-pager" />
                         </div>
@@ -208,7 +208,7 @@ export function PartnerMembers({
 function Field({ label, children, blur, className = "" }: { label: string; children: React.ReactNode; blur?: boolean; className?: string }) {
   return (
     <div className={className}>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-700 ${blur ? "demo-blur" : ""}`}>{children}</dd>
     </div>
   );

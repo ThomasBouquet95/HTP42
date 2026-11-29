@@ -38,7 +38,7 @@ function Bar({
     (expected > 0.5 ? ` · ${eur0(expected)} ${kind === "revenue" ? "expected" : "committed"}` : "");
   return (
     <div className="flex items-center gap-2" title={tip}>
-      <span className="w-9 shrink-0 text-[10px] font-semibold uppercase tracking-wide" style={{ color }}>
+      <span className="w-9 shrink-0 text-[11px] font-semibold uppercase tracking-wide" style={{ color }}>
         {label}
       </span>
       <div className="relative h-3 flex-1 overflow-hidden rounded bg-slate-100">
@@ -91,7 +91,7 @@ function StatusPill({ status }: { status: string }) {
   if (!status) return null;
   const cls = STATUS_META[status] ?? "border-slate-200 bg-slate-50 text-slate-600";
   return (
-    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}>
       {status}
     </span>
   );
@@ -160,7 +160,7 @@ export function ProjectProfitability({ rows }: { rows: ProjectProfit[] }) {
 
   if (!rows.length) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+      <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
         <div className="text-sm font-medium text-slate-800">No project financials yet</div>
         <p className="mt-1 text-xs text-slate-500">
           Projects appear here once they have a contract value or a payment.
@@ -203,7 +203,7 @@ export function ProjectProfitability({ rows }: { rows: ProjectProfit[] }) {
       </div>
 
       {/* Controls: search + status, and flag filters that double as counts. */}
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm">
+      <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={query}
@@ -256,9 +256,9 @@ export function ProjectProfitability({ rows }: { rows: ProjectProfit[] }) {
       </div>
 
       {/* Project list */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         {/* Column captions (desktop) */}
-        <div className="hidden items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2 text-[10px] font-medium uppercase tracking-wide text-slate-400 md:flex">
+        <div className="hidden items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-400 md:flex">
           <div className="md:w-64 lg:w-72 shrink-0">Project</div>
           <div className="flex-1">Revenue vs cost — shared scale</div>
           <div className="w-28 shrink-0 text-right">Net margin</div>
@@ -280,14 +280,14 @@ export function ProjectProfitability({ rows }: { rows: ProjectProfit[] }) {
                     <span className="truncate font-medium text-slate-800 demo-blur">{r.name || r.code}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[10px] text-slate-400">{r.code}</span>
+                    <span className="font-mono text-[11px] text-slate-400">{r.code}</span>
                     <StatusPill status={r.status} />
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.sticker}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${meta.sticker}`}>
                       {meta.label}
                     </span>
                   </div>
                   {r.reasons.length ? (
-                    <div className={`mt-1 text-[10px] ${r.flag === "green" ? "text-slate-400" : meta.text}`}>
+                    <div className={`mt-1 text-[11px] ${r.flag === "green" ? "text-slate-400" : meta.text}`}>
                       {r.reasons[0]}
                     </div>
                   ) : null}
@@ -297,17 +297,17 @@ export function ProjectProfitability({ rows }: { rows: ProjectProfit[] }) {
                 <div className="min-w-0 flex-1">
                   <RevCostBars r={r} max={barMax} />
                   {r.consumedPct != null ? (
-                    <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400">
                       <span>{Math.round(r.consumedPct * 100)}% of contract spent</span>
                     </div>
                   ) : (
-                    <div className="mt-1.5 text-[10px] text-slate-400">no contract value set</div>
+                    <div className="mt-1.5 text-[11px] text-slate-400">no contract value set</div>
                   )}
                 </div>
 
                 {/* Net margin */}
                 <div className="flex shrink-0 items-center justify-between md:w-28 md:flex-col md:items-end md:justify-center">
-                  <span className="text-[10px] uppercase tracking-wide text-slate-400 md:hidden">Net margin</span>
+                  <span className="text-[11px] uppercase tracking-wide text-slate-400 md:hidden">Net margin</span>
                   <span className={`text-base font-semibold tabular-nums demo-blur ${marginNeg ? "text-rose-600" : "text-slate-900"}`}>
                     {eur(r.marginLeftEur)}
                   </span>
@@ -370,17 +370,17 @@ function SummaryTile({
   strong?: boolean;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white p-3">
       <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: accent }} aria-hidden />
       <div className="pl-1.5">
-        <div className="text-[10px] uppercase tracking-wide text-slate-500">{label}</div>
+        <div className="text-[11px] uppercase tracking-wide text-slate-500">{label}</div>
         <div
           className={`mt-1 tabular-nums demo-blur ${strong ? "text-2xl" : "text-xl"} font-semibold`}
           style={{ color: accent }}
         >
           {value}
         </div>
-        {sub ? <div className="mt-0.5 text-[10px] text-slate-400 demo-blur">{sub}</div> : null}
+        {sub ? <div className="mt-0.5 text-[11px] text-slate-400 demo-blur">{sub}</div> : null}
       </div>
     </div>
   );

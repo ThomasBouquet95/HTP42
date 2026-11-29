@@ -74,7 +74,7 @@ export default async function TimesheetReviewPage({
           </Notice>
         ) : (
           <>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="rounded-lg border border-slate-200 bg-white p-5">
               <div className="flex items-baseline justify-between">
                 <div className="text-sm font-semibold text-slate-800">
                   Week of {fmt(ts.startDate)} – {fmt(ts.endDate)}

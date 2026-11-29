@@ -46,7 +46,7 @@ export default async function TasksPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <h1 className="mb-3 text-base sm:text-lg font-semibold">Tasks</h1>
+      <h1 className="mb-3 text-lg font-semibold tracking-tight">Tasks</h1>
       <TasksClient
         tasks={tasks}
         projects={projects}

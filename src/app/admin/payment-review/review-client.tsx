@@ -190,13 +190,13 @@ function PaymentReviewer({ status, by, at }: { status: string; by: string; at?: 
           : "Approved by";
   return (
     <div className="mt-2 flex items-center gap-2">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[10px] font-semibold text-white ring-2 ring-slate-800">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[11px] font-semibold text-white ring-2 ring-slate-800">
         {reviewerInitials(by)}
       </span>
       <span className="text-[11px] text-slate-500">
         {verb} <span className="font-medium text-slate-800">{by}</span>
         {at ? <span className="text-slate-400"> on {fmtStamp(at)}</span> : null}
-        <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-600">
+        <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
           Admin
         </span>
       </span>
@@ -681,7 +681,7 @@ function TabCount({ n, tone }: { n: number; tone: "warning" | "info" | "muted" }
         ? "bg-brand-100 text-brand-800"
         : "bg-slate-200 text-slate-600";
   return (
-    <span className={`inline-flex items-center rounded-full px-1.5 text-[10px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center rounded-full px-1.5 text-[11px] font-semibold ${cls}`}>
       {n}
     </span>
   );
@@ -758,7 +758,7 @@ function BundleDetail({
               >
                 <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span className="rounded-md bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-white">
+              <span className="rounded-md bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-white">
                 #{selected.payment.code || "—"}
               </span>
               <PayStatusPill status={status} />
@@ -807,7 +807,7 @@ function BundleDetail({
                   <path d="M2.5 5l5.5 4 5.5-4" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span className="text-[11px] font-semibold text-sky-800">Note to member</span>
-                <span className="text-[10px] text-sky-600/80">optional · shown on their invoice</span>
+                <span className="text-[11px] text-sky-600/80">optional · shown on their invoice</span>
               </div>
               <textarea
                 value={memberNote}
@@ -833,11 +833,11 @@ function BundleDetail({
                   Internal note
                 </span>
                 {requireInternal ? (
-                  <span className="rounded-full bg-amber-200 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-900">
+                  <span className="rounded-full bg-amber-200 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900">
                     Required
                   </span>
                 ) : (
-                  <span className="text-[10px] text-slate-400">optional · admin only</span>
+                  <span className="text-[11px] text-slate-400">optional · admin only</span>
                 )}
               </div>
               <textarea
@@ -1179,13 +1179,13 @@ function ExtractedInvoiceView({ data }: { data: ExtractedInvoice }) {
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
       <div className="mb-2 flex items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-700">
+        <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
           <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
             <path d="M8 1.5l1.6 3.7 4 .3-3 2.6.9 3.9L8 10l-3.5 2 .9-3.9-3-2.6 4-.3z" strokeLinejoin="round" />
           </svg>
           Extracted
         </span>
-        <span className="text-[10px] text-slate-400">from the PDF · verify against the amount above</span>
+        <span className="text-[11px] text-slate-400">from the PDF · verify against the amount above</span>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-3">
         <Field label="Invoice no." value={data.invoiceNumber} mono />
@@ -1203,7 +1203,7 @@ function ExtractedInvoiceView({ data }: { data: ExtractedInvoice }) {
       {data.lineItems.length > 0 ? (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-[11px]">
-            <thead className="text-[9px] uppercase tracking-wide text-slate-400">
+            <thead className="text-[11px] uppercase tracking-wide text-slate-400">
               <tr className="text-left">
                 <th className="py-1 pr-2 font-medium">Description</th>
                 <th className="py-1 pr-2 font-medium">Qty</th>
@@ -1402,7 +1402,7 @@ function DecisionSummary({ d }: { d: ReviewBundle["decision"] }) {
               sub={d.thisPaymentBucket === "Under review" && d.thisPaymentHours > 0 ? `incl. +${fmtH(d.thisPaymentHours)} this` : undefined}
             />
           </div>
-          <div className="mt-1.5 text-[10px] text-slate-500">
+          <div className="mt-1.5 text-[11px] text-slate-500">
             {d.allocatedHours != null ? (
               <span className="inline-flex items-center gap-1">
                 <span className="inline-block h-2 w-0.5 bg-slate-800" aria-hidden /> Allocation {fmtH(d.allocatedHours)}
@@ -1441,12 +1441,12 @@ function HourStat({
         highlight ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900/10" : "border-slate-200 bg-white"
       }`}
     >
-      <div className="flex items-center gap-1 text-[10px] text-slate-500">
+      <div className="flex items-center gap-1 text-[11px] text-slate-500">
         <span className={`inline-block h-2 w-2 rounded-full ${color}`} aria-hidden />
         {label}
       </div>
       <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900 demo-blur">{value}</div>
-      {sub ? <div className="text-[10px] font-medium text-slate-700">{sub}</div> : null}
+      {sub ? <div className="text-[11px] font-medium text-slate-700">{sub}</div> : null}
     </div>
   );
 }
@@ -1466,7 +1466,7 @@ function Field({
 }) {
   return (
     <div>
-      <dt className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-slate-400">
+      <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-slate-400">
         {label}
         {hint ? <InfoTip text={hint} /> : null}
       </dt>
@@ -1484,7 +1484,7 @@ function InfoTip({ text }: { text: string }) {
       <button
         type="button"
         aria-label="More info"
-        className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-300 text-[8px] font-bold text-slate-400 hover:border-slate-400 hover:text-slate-600"
+        className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-300 text-[11px] font-bold text-slate-400 hover:border-slate-400 hover:text-slate-600"
       >
         i
       </button>

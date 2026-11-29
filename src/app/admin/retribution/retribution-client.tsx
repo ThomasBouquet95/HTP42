@@ -367,7 +367,7 @@ export function RetributionClient({
                       </div>
                     </div>
                     {n > 0 ? (
-                      <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                      <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                         {n}
                       </span>
                     ) : null}
@@ -449,7 +449,7 @@ export function RetributionClient({
                             <span className="demo-blur">
                               {money(r.dailyAmount, project.currency)}/day × {days(r.workedDays)}
                               {r.workedName ? (
-                                <span className="ml-1 text-[10px] text-slate-400 demo-blur">
+                                <span className="ml-1 text-[11px] text-slate-400 demo-blur">
                                   ({r.workedName})
                                 </span>
                               ) : null}
@@ -488,7 +488,7 @@ export function RetributionClient({
                       <td className="px-2 py-1.5" colSpan={2}>
                         Total
                       </td>
-                      <td className="px-2 py-1.5 text-[10px] text-slate-500" colSpan={2}>
+                      <td className="px-2 py-1.5 text-[11px] text-slate-500" colSpan={2}>
                         {pct(totals.partOf)} in price · {pct(totals.onTop)} on top
                         <span className="text-slate-400"> (percentage rows)</span>
                       </td>

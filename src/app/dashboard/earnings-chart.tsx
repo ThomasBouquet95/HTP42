@@ -199,7 +199,7 @@ export function EarningsChart({
           </div>
           {hovered.byProject.length > 0 ? (
             <div className="mt-2 border-t border-slate-100 pt-2">
-              <div className="text-[10px] uppercase tracking-wide text-slate-500">
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">
                 Top projects
               </div>
               <ul className="mt-1 space-y-0.5">
@@ -211,7 +211,7 @@ export function EarningsChart({
                           p.status === "paid" ? "bg-brand-600" : "bg-blue-300"
                         }`}
                       />
-                      <span className="font-mono text-[10px] text-slate-500">
+                      <span className="font-mono text-[11px] text-slate-500">
                         {p.code}
                       </span>
                       <span className="truncate">{p.name}</span>
@@ -226,7 +226,7 @@ export function EarningsChart({
       ) : null}
 
       {/* Legend row below the chart, kept tight. */}
-      <div className="mt-1 flex items-center gap-3 text-[10px] text-slate-500">
+      <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-500">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-brand-600" />
           Paid
@@ -235,7 +235,7 @@ export function EarningsChart({
           <span className="inline-block h-2 w-2 rounded-sm bg-blue-200 ring-1 ring-blue-300" />
           Pending
         </span>
-        <span className="ml-auto text-[10px] text-slate-400">
+        <span className="ml-auto text-[11px] text-slate-400">
           Hover a bar for project breakdown
         </span>
       </div>

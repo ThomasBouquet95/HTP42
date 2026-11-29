@@ -92,7 +92,7 @@ export function DocumentSearchClient({ documents }: { documents: DocumentRecord[
                     <div className="truncate text-xs text-slate-500 demo-blur">{d.subtitle}</div>
                   ) : null}
                 </div>
-                <span className="hidden sm:block truncate max-w-[14rem] font-mono text-[10px] text-slate-400">
+                <span className="hidden sm:block truncate max-w-[14rem] font-mono text-[11px] text-slate-400">
                   {d.filename}
                 </span>
                 <DownloadChip url={d.url} title={`Open ${d.filename}`} />
@@ -118,7 +118,7 @@ function KindBadge({ kind }: { kind: DocumentKind }) {
   const label = kind === "Purchase Order" ? "PO" : kind;
   return (
     <span
-      className={`inline-flex w-16 shrink-0 items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}
+      className={`inline-flex w-16 shrink-0 items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls}`}
     >
       {label}
     </span>

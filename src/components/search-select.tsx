@@ -126,7 +126,7 @@ export function SearchSelect({
                       }`}
                     >
                       <span className="truncate">{o.label}</span>
-                      {o.hint ? <span className="shrink-0 text-[10px] text-slate-400">{o.hint}</span> : null}
+                      {o.hint ? <span className="shrink-0 text-[11px] text-slate-400">{o.hint}</span> : null}
                     </button>
                   </li>
                 );

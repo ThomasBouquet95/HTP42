@@ -79,7 +79,7 @@ export function ProjectSummaryModal({ projectCode, projectName, onClose }: Props
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur">
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               Project summary
             </div>
             <h2

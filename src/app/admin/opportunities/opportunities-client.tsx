@@ -284,7 +284,7 @@ export function OpportunitiesClient({
                     <span className="block truncate text-sm text-slate-900 demo-blur">
                       {c.name || c.code}
                     </span>
-                    <span className="block font-mono text-[10px] text-slate-400">{c.code}</span>
+                    <span className="block font-mono text-[11px] text-slate-400">{c.code}</span>
                   </span>
                   <span
                     className={`shrink-0 text-xs ${count > 0 ? "text-slate-500" : "text-slate-300"}`}

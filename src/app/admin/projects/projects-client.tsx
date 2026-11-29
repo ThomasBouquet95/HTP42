@@ -141,7 +141,7 @@ function fromRecord(p: ProjectRecord): FormState {
 
 function CountBadge({ n }: { n: number }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-600">
+    <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-600">
       {n}
     </span>
   );
@@ -1274,7 +1274,7 @@ function PaymentScheduleEditor({
         <div className="mt-3">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-[10px] uppercase tracking-wide text-slate-500">
+              <tr className="text-[11px] uppercase tracking-wide text-slate-500">
                 {type === "Fixed Price" ? (
                   <>
                     <th className="text-left py-1 pr-2 font-medium">Milestone</th>
@@ -1477,14 +1477,14 @@ function ProjectDetails({
 
       {p.objective ? (
         <div>
-          <dt className="text-[10px] uppercase tracking-wide text-slate-400">Objective</dt>
+          <dt className="text-[11px] uppercase tracking-wide text-slate-400">Objective</dt>
           <dd className="mt-0.5 whitespace-pre-wrap text-xs text-slate-700 demo-blur">{p.objective}</dd>
         </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-4 text-[11px]">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">SOW</span>
+          <span className="text-[11px] uppercase tracking-wide text-slate-400">SOW</span>
           <DownloadChip
             url={sow?.url}
             title={`Open ${sow?.filename || "SOW"}`}
@@ -1492,7 +1492,7 @@ function ProjectDetails({
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">Purchase order</span>
+          <span className="text-[11px] uppercase tracking-wide text-slate-400">Purchase order</span>
           <DownloadChip
             url={po?.url}
             title={`Open ${po?.filename || "purchase order"}`}
@@ -1517,7 +1517,7 @@ function Field({
 }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-800 ${mono ? "font-mono text-[11px]" : ""} ${blur ? "demo-blur" : ""}`}>
         {value || "—"}
       </dd>

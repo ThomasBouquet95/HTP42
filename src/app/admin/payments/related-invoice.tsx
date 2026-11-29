@@ -17,7 +17,7 @@ export function RelatedInvoiceLink({
     "inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50";
   return (
     <div className={`flex flex-wrap items-center gap-2 text-xs ${className ?? ""}`}>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
         Invoice
       </span>
       {code ? <span className="font-mono text-[11px] text-slate-700">{code}</span> : null}

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { PageHeader } from "@/components/page-header";
+import { PageTabs, NETWORK_TABS } from "@/components/page-tabs";
 import {
   listAllInvoices,
   listAllMembers,
@@ -74,6 +75,7 @@ export default async function AdminMembersPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <PageTabs tabs={NETWORK_TABS} />
         <PageHeader title="Members" subtitle={`· ${members.length}`} />
         <MembersAdminClient
           members={members}

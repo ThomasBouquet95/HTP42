@@ -248,8 +248,8 @@ function Stat({
 }) {
   const over = typeof bar === "number" && bar > 100;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+    <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </div>
       <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{value}</div>
@@ -300,7 +300,7 @@ function Toolbar({
             >
               {FILTER_LABEL[k]}
               <span
-                className={`rounded-full px-1.5 text-[10px] tabular-nums ${
+                className={`rounded-full px-1.5 text-[11px] tabular-nums ${
                   isActive ? "bg-white/25 text-white" : "bg-slate-100 text-slate-500"
                 }`}
               >
@@ -419,7 +419,7 @@ function ProjectCard({
   ];
 
   return (
-    <li className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors hover:bg-slate-50">
+    <li className="overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:bg-slate-50">
       <div
         role="button"
         tabIndex={0}
@@ -443,10 +443,10 @@ function ProjectCard({
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${accentClass(p.status)}`}
               />
               <span className="font-mono text-[11px] text-slate-500">{p.projectCode}</span>
-              {p.status ? <StatusPill status={p.status} className="text-[10px]" /> : null}
+              {p.status ? <StatusPill status={p.status} className="text-[11px]" /> : null}
               {p.isLeader ? <LeadChip /> : null}
             </div>
-            <h3 className="mt-1 truncate text-sm font-semibold text-slate-900 sm:text-[15px]">
+            <h3 className="mt-1 truncate text-sm font-semibold text-slate-900 sm:text-sm">
               {p.projectName || "Untitled project"}
             </h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500">
@@ -548,7 +548,7 @@ function ProjectCard({
               <div className="mt-2 h-2 rounded-full bg-slate-100" aria-hidden />
             )}
             {over ? (
-              <div className="mt-1 text-[10px] font-medium text-amber-600">
+              <div className="mt-1 text-[11px] font-medium text-amber-600">
                 Over allocation by {fmtDays(p.daysActualTotal - p.daysAllocatedTotal)} d
               </div>
             ) : null}
@@ -592,7 +592,7 @@ function ProjectCard({
                   {t.label}
                   {typeof t.count === "number" ? (
                     <span
-                      className={`rounded-full px-1.5 text-[10px] tabular-nums ${
+                      className={`rounded-full px-1.5 text-[11px] tabular-nums ${
                         active ? "bg-white/25 text-white" : "bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -706,7 +706,7 @@ function MyTimesheetsTab({ rows, projectCode }: { rows: ProjectTimesheet[]; proj
                       className="text-xs font-medium"
                     />
                   </span>
-                  <StatusPill status={t.status} label={label} className="text-[10px]" />
+                  <StatusPill status={t.status} label={label} className="text-[11px]" />
                   <span className="text-right text-xs font-semibold tabular-nums text-slate-800">
                     {t.totalHours.toFixed(2)} h
                   </span>
@@ -883,7 +883,7 @@ function fmtDate(iso: string): string {
 
 function LeadChip() {
   return (
-    <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+    <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700">
       Project Manager
     </span>
   );
@@ -988,7 +988,7 @@ function initials(name: string): string {
 
 function EmptyState() {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 text-center sm:p-10">
+    <div className="rounded-lg border border-slate-200 bg-white p-6 text-center sm:p-10">
       <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
@@ -1010,7 +1010,7 @@ function EmptyState() {
 
 function NoMatches({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
       <p className="text-sm text-slate-600">No projects match your filters.</p>
       {filtered ? (
         <button

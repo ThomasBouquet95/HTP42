@@ -99,14 +99,14 @@ export function MemberReviewsClient({
                     >
                       {m.name}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[11px] text-slate-400">
                       {m.count === 0
                         ? "No reviews"
                         : `${m.count} review${m.count === 1 ? "" : "s"}`}
                     </div>
                   </div>
                   {m.avg != null ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-100">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-100">
                       <StarGlyph /> {m.avg.toFixed(1)}
                     </span>
                   ) : null}
@@ -139,7 +139,7 @@ export function MemberReviewsClient({
               </div>
               {current.avg != null ? (
                 <div className="shrink-0 text-right">
-                  <div className="text-[10px] uppercase tracking-wide text-slate-400">Average</div>
+                  <div className="text-[11px] uppercase tracking-wide text-slate-400">Average</div>
                   <StarRating value={current.avg} readOnly size={18} />
                 </div>
               ) : null}
@@ -204,7 +204,7 @@ function Comment({ label, text }: { label: string; text: string }) {
 function Avatar({ name, photo, size = 34 }: { name: string; photo: string | null; size?: number }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-[10px] font-semibold text-slate-600"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-[11px] font-semibold text-slate-600"
       style={{ height: size, width: size }}
     >
       {photo ? (

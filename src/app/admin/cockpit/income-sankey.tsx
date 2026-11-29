@@ -461,7 +461,7 @@ export function IncomeSankey({ flow }: { flow: IncomeFlow }) {
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: tipInfo.color }} />
             <span className="text-xs font-semibold text-slate-800">{tipInfo.title}</span>
           </div>
-          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">{tipInfo.kind}</div>
+          <div className="mt-0.5 text-[11px] uppercase tracking-wide text-slate-400">{tipInfo.kind}</div>
           <div
             className={`mt-1 text-sm font-semibold tabular-nums ${
               tipInfo.tone === "profit"

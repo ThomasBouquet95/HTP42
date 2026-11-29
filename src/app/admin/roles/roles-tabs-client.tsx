@@ -33,7 +33,7 @@ export function RolesTabsClient({
             value: "requests",
             label: "Requests",
             badge: openCount ? (
-              <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-600">
+              <span className="inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-600">
                 {openCount}
               </span>
             ) : undefined,

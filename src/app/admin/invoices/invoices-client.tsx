@@ -396,25 +396,25 @@ export function AdminInvoicesClient({
                       </div>
                       {r.emailError ? (
                         <div
-                          className="mt-0.5 text-[9px] uppercase tracking-wide text-amber-700"
+                          className="mt-0.5 text-[11px] uppercase tracking-wide text-amber-700"
                           title={r.emailError}
                         >
                           Email failed
                         </div>
                       ) : r.emailSent ? null : (
-                        <div className="mt-0.5 text-[9px] uppercase tracking-wide text-slate-400">
+                        <div className="mt-0.5 text-[11px] uppercase tracking-wide text-slate-400">
                           Email pending
                         </div>
                       )}
                     </td>
                     <td className="px-2 py-1.5">
-                      <div className="font-mono text-[10px] text-brand-700">
+                      <div className="font-mono text-[11px] text-brand-700">
                         {r.memberCode || "—"}
                       </div>
                       <div className="truncate max-w-[12rem] demo-blur">{r.memberName || "—"}</div>
                     </td>
                     <td className="px-2 py-1.5">
-                      <div className="font-mono text-[10px] text-brand-700">
+                      <div className="font-mono text-[11px] text-brand-700">
                         {r.staffingCode || "—"}
                       </div>
                       <div className="truncate max-w-[16rem] demo-blur">{r.projectName || r.projectCode || "—"}</div>
@@ -652,7 +652,7 @@ function InvoiceDetails({
 function PField({ label, value, mono, blur }: { label: string; value: string; mono?: boolean; blur?: boolean }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className={`text-slate-800 ${mono ? "font-mono text-[11px]" : ""} ${blur ? "demo-blur" : ""}`}>
         {value || "—"}
       </dd>

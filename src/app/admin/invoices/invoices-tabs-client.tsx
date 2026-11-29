@@ -49,7 +49,7 @@ export function InvoicesTabsClient({
         <TabButton active={tab === "automated"} onClick={() => setTab("automated")}>
           Automated invoices
           {needsReview > 0 ? (
-            <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
+            <span className="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">
               {needsReview}
             </span>
           ) : (
@@ -102,5 +102,5 @@ function TabButton({
 }
 
 function Count({ children }: { children: React.ReactNode }) {
-  return <span className="ml-1.5 text-[10px] text-slate-400">{children}</span>;
+  return <span className="ml-1.5 text-[11px] text-slate-400">{children}</span>;
 }

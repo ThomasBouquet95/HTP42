@@ -214,7 +214,7 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
             currencies={CURRENCIES}
           />
           <div className="text-right text-xs text-slate-500">
-            <div className="text-[10px] uppercase tracking-wide text-slate-400">Daily rate</div>
+            <div className="text-[11px] uppercase tracking-wide text-slate-400">Daily rate</div>
             <div className="demo-blur font-medium text-slate-700">
               {money(member.htp42DailyRate ?? member.dailyRate, member.currency)}
             </div>
@@ -224,7 +224,7 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
 
       {/* Quick links into the rest of the app, scoped to this member. */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-[10px] uppercase tracking-wide text-slate-400">Jump to</span>
+        <span className="text-[11px] uppercase tracking-wide text-slate-400">Jump to</span>
         <ButtonLink href={`/admin/timesheets?member=${encodeURIComponent(member.memberCode)}`} size="sm">
           Timesheets
         </ButtonLink>
@@ -394,7 +394,7 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
                           <span className="text-amber-600">△</span> {r.improve}
                         </p>
                       ) : null}
-                      <div className="mt-1 text-[10px] text-slate-400">
+                      <div className="mt-1 text-[11px] text-slate-400">
                         {r.by ? <span className="demo-blur">{r.by}</span> : "Client"} · {prettyDate(r.completedAt)}
                       </div>
                     </li>
@@ -498,9 +498,9 @@ function Card({
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className="text-slate-800">{value}</dd>
-      {sub && sub !== "—" ? <div className="text-[10px] text-slate-400">{sub}</div> : null}
+      {sub && sub !== "—" ? <div className="text-[11px] text-slate-400">{sub}</div> : null}
     </div>
   );
 }
@@ -519,7 +519,7 @@ function ToolingStat({ label, value }: { label: string; value: "Yes" | "No" | ""
         : "bg-white text-slate-400 ring-slate-200";
   return (
     <div>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className="mt-0.5">
         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${pill}`}>
           {value || "Not set"}
@@ -581,7 +581,7 @@ function ActivityStrip({ days, now }: { days: Record<string, number>; now: numbe
   const any = cells.some((c) => c.count > 0);
   return (
     <div className="mt-3">
-      <div className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">Last 14 days</div>
+      <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Last 14 days</div>
       <div className="flex items-end gap-0.5">
         {cells.map((c) => (
           <span
@@ -593,7 +593,7 @@ function ActivityStrip({ days, now }: { days: Record<string, number>; now: numbe
           />
         ))}
       </div>
-      {!any ? <div className="mt-1 text-[10px] text-slate-400">No recorded opens.</div> : null}
+      {!any ? <div className="mt-1 text-[11px] text-slate-400">No recorded opens.</div> : null}
     </div>
   );
 }

@@ -765,7 +765,7 @@ export function MembersAdminClient({
                   <div className="htp-expand-in w-0 min-w-full bg-slate-50/50 px-4 py-3">
                     {/* Quick status change, top-right and visible on expand. */}
                     <div className="mb-3 flex items-center justify-end gap-1.5">
-                      <span className="text-[10px] uppercase tracking-wide text-slate-400">Status</span>
+                      <span className="text-[11px] uppercase tracking-wide text-slate-400">Status</span>
                       <StatusSelect
                         value={m.status}
                         options={statuses}
@@ -801,7 +801,7 @@ export function MembersAdminClient({
                     {/* Network availability outreach. */}
                     <div className="mb-3 rounded-lg border border-slate-200 bg-white p-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
                           Availability
                         </span>
                         <AvailabilityStatusBadge status={m.availabilityStatus} />
@@ -821,7 +821,7 @@ export function MembersAdminClient({
 
                     {/* Current projects. */}
                     <div className="mb-3">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-400">
+                      <div className="text-[11px] uppercase tracking-wide text-slate-400">
                         Current projects
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -861,13 +861,13 @@ export function MembersAdminClient({
                     </dl>
 
                     <div className="mt-3 flex items-center gap-2">
-                      <span className="text-[10px] uppercase tracking-wide text-slate-400">CV</span>
+                      <span className="text-[11px] uppercase tracking-wide text-slate-400">CV</span>
                       <DownloadChip url={m.cv?.url} title="Open CV" emptyTitle="No CV on file" />
                     </div>
 
                     {m.bankAccountName || m.iban || m.bankAccountAddress ? (
                       <div className="mt-3 rounded-md border border-slate-200 bg-white p-2.5">
-                        <div className="text-[10px] uppercase tracking-wide text-slate-400">
+                        <div className="text-[11px] uppercase tracking-wide text-slate-400">
                           Bank account
                         </div>
                         <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
@@ -880,7 +880,7 @@ export function MembersAdminClient({
 
                     {m.billingCompanyName || m.billingCompanyCountry || m.billingCompanyAddress ? (
                       <div className="mt-3 rounded-md border border-slate-200 bg-white p-2.5">
-                        <div className="text-[10px] uppercase tracking-wide text-slate-400">
+                        <div className="text-[11px] uppercase tracking-wide text-slate-400">
                           Billing company
                         </div>
                         <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
@@ -893,7 +893,7 @@ export function MembersAdminClient({
 
                     {m.introduction ? (
                       <div className="mt-3">
-                        <dt className="text-[10px] uppercase tracking-wide text-slate-400">Introduction</dt>
+                        <dt className="text-[11px] uppercase tracking-wide text-slate-400">Introduction</dt>
                         <dd className="mt-0.5 whitespace-pre-line text-xs text-slate-700 demo-blur">
                           {m.introduction}
                         </dd>
@@ -1333,7 +1333,7 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <dt className="text-[10px] uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd
         className={`text-slate-700 ${mono ? "font-mono text-[11px]" : ""} ${blur ? "demo-blur" : ""}`}
       >
@@ -1373,13 +1373,13 @@ function MiniStat({
   const inner = (
     <>
       <div className="flex items-center justify-between">
-        <div className="text-[9px] uppercase tracking-wide text-slate-400">{label}</div>
-        {href ? <span aria-hidden className="text-[10px] text-brand-500">→</span> : null}
+        <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
+        {href ? <span aria-hidden className="text-[11px] text-brand-500">→</span> : null}
       </div>
       <div className={`text-sm font-semibold tabular-nums ${valueColor} ${blur ? "demo-blur" : ""}`}>
         {value}
       </div>
-      {sub ? <div className="text-[9px] text-slate-400">{sub}</div> : null}
+      {sub ? <div className="text-[11px] text-slate-400">{sub}</div> : null}
     </>
   );
   if (href) {

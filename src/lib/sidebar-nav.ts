@@ -5,7 +5,9 @@ import { can } from "./permissions";
 // categories). `key` on each page is its permission key in lib/permissions, so
 // a role only ever sees what it may view. Labels say what the page IS — the two
 // former "Cockpit" entries are disambiguated.
-export type SidebarNavPage = { key: string; href: string; label: string };
+// `also` lists sibling routes shown as tabs on the same page; the entry stays
+// highlighted on them too.
+export type SidebarNavPage = { key: string; href: string; label: string; also?: string[] };
 export type SidebarNavCategory = {
   key: string;
   label: string;
@@ -17,8 +19,7 @@ const SECTIONS: SidebarNavCategory[] = [
     key: "people",
     label: "People",
     pages: [
-      { key: "members", href: "/admin/members", label: "Members" },
-      { key: "candidates", href: "/admin/candidates", label: "Candidates" },
+      { key: "members", href: "/admin/members", label: "Members & candidates", also: ["/admin/candidates"] },
       { key: "memberreviews", href: "/admin/member-reviews", label: "Client reviews" },
     ],
   },
@@ -26,12 +27,10 @@ const SECTIONS: SidebarNavCategory[] = [
     key: "delivery",
     label: "Clients & projects",
     pages: [
-      { key: "clients", href: "/admin/clients", label: "Clients" },
-      { key: "opportunities", href: "/admin/opportunities", label: "Opportunities" },
-      { key: "projects", href: "/admin/projects", label: "Projects" },
+      { key: "clients", href: "/admin/clients", label: "Clients", also: ["/admin/surveys"] },
+      { key: "projects", href: "/admin/projects", label: "Projects & opportunities", also: ["/admin/opportunities"] },
       { key: "staffing", href: "/admin/staffing", label: "Staffing" },
       { key: "timesheets", href: "/admin/timesheets", label: "Timesheets" },
-      { key: "surveys", href: "/admin/surveys", label: "Client feedback" },
     ],
   },
   {

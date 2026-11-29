@@ -325,8 +325,8 @@ function GroupedTimesheets({
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] text-slate-400">{g.key}</span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="font-mono text-[11px] text-slate-400">{g.key}</span>
+                          <span className="text-[11px] text-slate-400">
                             · {g.sheets.length} wk{g.sheets.length === 1 ? "" : "s"}
                           </span>
                           {showSow ? <SowChip sow={sow} /> : null}
@@ -544,7 +544,7 @@ function Picker({
 function Stat({ label, value, primary }: { label: string; value: string; primary?: boolean }) {
   return (
     <div className={`rounded-lg border p-3 ${primary ? "border-brand-200 bg-brand-50" : "border-slate-200 bg-white"}`}>
-      <div className={`text-[10px] uppercase tracking-wide ${primary ? "text-brand-700/70" : "text-slate-400"}`}>
+      <div className={`text-[11px] uppercase tracking-wide ${primary ? "text-brand-700/70" : "text-slate-400"}`}>
         {label}
       </div>
       <div className={`mt-1 text-lg font-semibold tabular-nums ${primary ? "text-brand-800" : "text-slate-900"}`}>

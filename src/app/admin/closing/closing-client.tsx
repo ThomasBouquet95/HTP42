@@ -222,7 +222,7 @@ const STAGE_HEADER: Record<StageKey, string> = {
 function StagePill({ stage }: { stage: Stage }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${TONE[stage.tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${TONE[stage.tone]}`}
     >
       {stage.late ? <span className="h-1.5 w-1.5 rounded-full bg-rose-500" /> : null}
       {stage.label}
@@ -270,7 +270,7 @@ export function ClosingClient({
       {/* Control bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span className="uppercase tracking-wide">Month</span>
+          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Month</span>
           <MonthPopover value={month} onChange={go} />
           {pending ? (
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
@@ -295,7 +295,7 @@ export function ClosingClient({
         ) : null}
 
       {/* Summary — grouped to mirror the pipeline: lines · client in · expert out · margin */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard title="Lines">
           <StatLine label="Active" value={String(model.totals.members)} strong />
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
@@ -316,13 +316,13 @@ export function ClosingClient({
         </SummaryCard>
 
         <SummaryCard title="Client payment" hint="money in" accent={UI.revenue}>
-          <StatLine label="Invoiced" value={eur(model.totals.clientInvoicedEur)} color={UI.revenue} />
+          <StatLine label="Invoiced" value={eur(model.totals.clientInvoicedEur)} color={UI.revenue} strong />
           <StatLine label="Collected" value={eur(model.totals.clientCollectedEur)} color={UI.collected} />
           <StatLine label="Outstanding" value={eur(model.totals.clientInvoicedEur - model.totals.clientCollectedEur)} />
         </SummaryCard>
 
         <SummaryCard title="Expert payment" hint="money out" accent={UI.cost}>
-          <StatLine label="Invoiced" value={eur(model.totals.memberInvoicedEur)} color={UI.cost} />
+          <StatLine label="Invoiced" value={eur(model.totals.memberInvoicedEur)} color={UI.cost} strong />
           <StatLine label="Paid" value={eur(model.totals.memberPaidEur)} />
           <StatLine label="Outstanding" value={eur(model.totals.memberInvoicedEur - model.totals.memberPaidEur)} />
         </SummaryCard>
@@ -359,7 +359,7 @@ export function ClosingClient({
       </div>
 
       {model.rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+        <div className="rounded-lg border border-slate-200 bg-white p-12 text-center">
           <div className="text-sm font-medium text-slate-700">No active members for {monthLabel(month)}</div>
           <p className="mt-1 text-xs text-slate-500">
             Nothing is staffed or logged in this month yet.
@@ -397,12 +397,12 @@ function Spinner() {
 // ---- By-member table -------------------------------------------------------
 function MemberTable({ model, month }: { model: ClosingModel; month: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="min-w-full border-separate border-spacing-0 text-xs">
         <thead>
           {/* Group row */}
-          <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            <th rowSpan={2} className="sticky left-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2 text-left align-bottom">
+          <tr className="bg-slate-50/70 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <th rowSpan={2} className="sticky left-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2 text-left align-bottom font-medium">
               Member · project
             </th>
             <th rowSpan={2} className="border-b border-slate-200 px-2 py-2 text-right align-bottom">
@@ -423,7 +423,7 @@ function MemberTable({ model, month }: { model: ClosingModel; month: string }) {
             </th>
           </tr>
           {/* Column row */}
-          <tr className="bg-slate-50 text-[11px] font-medium text-slate-500 [&>th]:border-b [&>th]:border-slate-200 [&>th]:py-1.5">
+          <tr className="bg-slate-50/70 text-[11px] font-medium text-slate-500 [&>th]:border-b [&>th]:border-slate-200 [&>th]:py-1.5">
             <th className="border-l border-slate-200 px-3 text-center"><HeaderTip label={STAGE_HEADER.timesheets}>Timesheets</HeaderTip></th>
             <th className="px-3 text-center"><HeaderTip label={STAGE_HEADER.clientPay}>Client payment</HeaderTip></th>
             <th className="px-3 text-center"><HeaderTip label={STAGE_HEADER.expertPay}>Expert payment</HeaderTip></th>
@@ -433,8 +433,8 @@ function MemberTable({ model, month }: { model: ClosingModel; month: string }) {
           </tr>
         </thead>
         <tbody>
-          {model.rows.map((r, i) => (
-            <MemberRow key={r.key} r={r} month={month} zebra={i % 2 === 1} />
+          {model.rows.map((r) => (
+            <MemberRow key={r.key} r={r} month={month} />
           ))}
         </tbody>
       </table>
@@ -442,19 +442,17 @@ function MemberTable({ model, month }: { model: ClosingModel; month: string }) {
   );
 }
 
-function MemberRow({ r, month, zebra }: { r: ClosingRow; month: string; zebra: boolean }) {
+function MemberRow({ r, month }: { r: ClosingRow; month: string }) {
   const tint = r.staffedNoHours
     ? "bg-amber-50/50"
     : rowLate(r)
       ? "bg-rose-50/40"
-      : zebra
-        ? "bg-slate-50/40"
-        : "bg-white";
+      : "bg-white";
   return (
     <tr className={`align-top ${tint} [&>td]:border-b [&>td]:border-slate-100`}>
       <td className={`sticky left-0 z-10 px-3 py-2.5 ${tint}`}>
-        <div className="font-medium text-slate-800 demo-blur">{r.memberName}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
+        <div className="font-medium text-slate-900 demo-blur">{r.memberName}</div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-400">
           <span className="truncate">{r.projectName}</span>
           <span className="font-mono text-slate-300">{r.projectCode}</span>
           <span className="text-slate-300">·</span>
@@ -462,7 +460,7 @@ function MemberRow({ r, month, zebra }: { r: ClosingRow; month: string; zebra: b
         </div>
         {r.staffedNoHours ? (
           <Tip label="Staffed and active this month but no hours logged — absence, paused mission, or forgotten?" wide>
-            <span className="mt-1 inline-flex cursor-help items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+            <span className="mt-1 inline-flex cursor-help items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
               no hours
             </span>
           </Tip>
@@ -504,7 +502,7 @@ function MemberRow({ r, month, zebra }: { r: ClosingRow; month: string; zebra: b
       <td className="border-l border-slate-100 px-2 py-2.5 text-center">
         {r.sowValidForMonth === false ? (
           <Tip label={`SOW / Work Order not valid for this month${r.sowStatus ? ` (status: ${r.sowStatus})` : ""} — don't invoice on an expired contract.`} wide>
-            <span className="cursor-help rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">⚠</span>
+            <span className="cursor-help rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">⚠</span>
           </Tip>
         ) : r.sowValidForMonth === true ? (
           <Tip label={`SOW valid for the month${r.sowStatus ? ` (status: ${r.sowStatus})` : ""}.`} wide>
@@ -553,7 +551,7 @@ function LineEditor({ r, month }: { r: ClosingRow; month: string }) {
   }
 
   return (
-    <div className="min-w-[15rem] space-y-1.5">
+    <div className="flex min-w-[9.5rem] flex-col items-stretch gap-1 2xl:min-w-[15rem] 2xl:flex-row 2xl:items-start 2xl:gap-2">
       <textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}
@@ -561,26 +559,23 @@ function LineEditor({ r, month }: { r: ClosingRow; month: string }) {
           if (comment !== r.comment) save({ comment, lastReminderDate: reminder });
         }}
         rows={1}
-        placeholder="Follow-up note…"
-        className="w-full resize-y rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-700 placeholder:text-slate-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+        placeholder="Add a note…"
+        className="min-w-0 flex-1 resize-y rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
       />
-      <div className="flex items-center gap-2">
-        <Tip label="The last time you chased this line — reminded the member to invoice, or the client to pay. For tracking only." wide>
-          <span className="cursor-help text-[10px] uppercase tracking-wide text-slate-400">Last chased</span>
-        </Tip>
-        <div className="w-36 shrink-0">
+      <Tip label="The last time you chased this line — reminded the member to invoice, or the client to pay. For tracking only." wide>
+        <div className="w-full shrink-0 2xl:w-[7.75rem]">
           <DatePopover
             value={reminder}
             onChange={(v) => {
               setReminder(v);
               save({ comment, lastReminderDate: v });
             }}
-            placeholder="Pick a date"
+            placeholder="Last chased"
             allowFreeText={false}
           />
         </div>
-        <SaveState state={state} />
-      </div>
+      </Tip>
+      <SaveState state={state} />
     </div>
   );
 }
@@ -588,7 +583,7 @@ function LineEditor({ r, month }: { r: ClosingRow; month: string }) {
 function SaveState({ state }: { state: "idle" | "saving" | "saved" | "error" }) {
   if (state === "idle") return null;
   return (
-    <span className="text-[10px]">
+    <span className="text-[11px]">
       {state === "saving" ? (
         <span className="text-slate-400">saving…</span>
       ) : state === "saved" ? (
@@ -605,7 +600,7 @@ function ClientView({ model }: { model: ClosingModel }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       {model.clients.map((c) => (
-        <div key={c.clientCode} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div key={c.clientCode} className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-sm font-semibold text-slate-900 demo-blur">{c.clientName}</div>
@@ -617,7 +612,7 @@ function ClientView({ model }: { model: ClosingModel }) {
             {c.poRemainingEur != null ? (
               <Tip label="Purchase-order headroom remaining across this client's projects. ⚠ when nearly exhausted." wide>
                 <span
-                  className={`cursor-help rounded-md px-2 py-1 text-[10px] font-medium ${
+                  className={`cursor-help rounded-md px-2 py-1 text-[11px] font-medium ${
                     c.poLow ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200" : "bg-slate-50 text-slate-500 ring-1 ring-slate-200"
                   }`}
                 >
@@ -682,13 +677,13 @@ function SummaryCard({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="border-slate-200 p-4 max-lg:[&:nth-child(n+2)]:border-t sm:max-lg:[&:nth-child(2)]:border-t-0 sm:max-lg:[&:nth-child(even)]:border-l lg:[&:nth-child(n+2)]:border-l">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
           {accent ? <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} /> : null}
           {title}
         </div>
-        {hint ? <span className="text-[9px] uppercase tracking-wide text-slate-300">{hint}</span> : null}
+        {hint ? <span className="text-[11px] text-slate-400">{hint}</span> : null}
       </div>
       <div className="mt-2 space-y-1">{children}</div>
     </div>
@@ -708,9 +703,9 @@ function StatLine({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <span className="text-[11px] text-slate-500">{label}</span>
+      <span className="text-xs text-slate-500">{label}</span>
       <span
-        className={`tabular-nums demo-blur ${strong ? "text-lg font-semibold" : "text-sm font-medium"}`}
+        className={`tabular-nums demo-blur ${strong ? "text-xl font-semibold leading-tight tracking-tight" : "text-xs font-medium text-slate-700"}`}
         style={color ? { color } : undefined}
       >
         {value}
@@ -721,7 +716,7 @@ function StatLine({
 function Mini({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
     <div>
-      <div className="text-[9px] uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className="text-xs font-semibold tabular-nums demo-blur" style={{ color: tone }}>
         {value}
       </div>
@@ -737,7 +732,7 @@ function Legend() {
     { tone: "red", label: "rejected" },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-400">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
       {items.map((i) => (
         <span key={i.tone} className={`inline-flex items-center rounded-full px-1.5 py-0.5 ring-1 ${TONE[i.tone]}`}>
           {i.label}
@@ -775,8 +770,8 @@ function MonthStatusEditor({ month, initial }: { month: string; initial: MonthSt
     status === "Done" ? "bg-emerald-500" : status === "In progress" ? "bg-amber-500" : "bg-slate-300";
 
   return (
-    <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Close</span>
+    <div className="inline-flex items-center gap-2">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Close status</span>
       <span className={`h-2 w-2 rounded-full ${dot}`} />
       <select
         value={status}

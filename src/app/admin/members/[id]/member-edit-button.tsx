@@ -241,7 +241,7 @@ export function MemberEditButton({
                 </button>
               ) : null}
             </div>
-            <p className="mt-1 text-[10px] text-slate-400">Same picture the member sees on their profile. Max 2 MB.</p>
+            <p className="mt-1 text-[11px] text-slate-400">Same picture the member sees on their profile. Max 2 MB.</p>
           </div>
         </div>
 

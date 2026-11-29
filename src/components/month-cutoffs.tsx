@@ -17,7 +17,7 @@ export function MonthCutoffs({ fromIso, months = 4 }: { fromIso: string; months?
     });
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex items-start gap-2">
         <span
           aria-hidden
@@ -46,12 +46,12 @@ export function MonthCutoffs({ fromIso, months = 4 }: { fromIso: string; months?
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-800">{c.monthLabel}</span>
               {i === 0 ? (
-                <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-700">
+                <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
                   This month
                 </span>
               ) : null}
             </div>
-            <div className="mt-2 text-[10px] uppercase tracking-wide text-slate-400">Last week to submit</div>
+            <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-400">Last week to submit</div>
             <div className="text-sm font-semibold text-slate-900">{fmtFri(c.friday)}</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{formatWeekRange(c.monday, c.friday)}</div>
           </div>

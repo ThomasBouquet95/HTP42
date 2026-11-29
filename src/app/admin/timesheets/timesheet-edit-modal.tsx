@@ -130,7 +130,7 @@ export function TimesheetEditModal({
       }
     >
       <div className="mb-3">
-        <div className="text-[10px] uppercase tracking-wide text-slate-400">Member</div>
+        <div className="text-[11px] uppercase tracking-wide text-slate-400">Member</div>
         <div className="text-xs text-slate-700 demo-blur">
           {timesheet.memberName || timesheet.memberCode || "—"}
         </div>
@@ -138,7 +138,7 @@ export function TimesheetEditModal({
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">Project (staffing)</span>
+          <span className="text-[11px] uppercase tracking-wide text-slate-400">Project (staffing)</span>
           <SearchSelect
             className="mt-1"
             value={staffingId}

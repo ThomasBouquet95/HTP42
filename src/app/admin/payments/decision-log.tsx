@@ -206,7 +206,7 @@ function DecisionEntry({ d }: { d: DecisionRow }) {
   return (
     <li className="flex gap-3 px-3 py-2.5">
       <span
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[10px] font-semibold text-white"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[11px] font-semibold text-white"
         title={d.reviewer}
       >
         {initials(d.reviewer)}
@@ -216,15 +216,15 @@ function DecisionEntry({ d }: { d: DecisionRow }) {
           <span className="font-medium text-slate-900 demo-blur">{d.reviewer || "Admin"}</span>
           <span>{meta.verb}</span>
           {d.paymentCode ? (
-            <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-white">
+            <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-white">
               #{d.paymentCode}
             </span>
           ) : null}
-          <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${meta.chip}`}>
+          <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${meta.chip}`}>
             {d.action}
           </span>
           {d.confidence ? (
-            <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${CONF_CHIP[d.confidence] ?? "bg-slate-100 text-slate-600"}`}>
+            <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${CONF_CHIP[d.confidence] ?? "bg-slate-100 text-slate-600"}`}>
               {d.confidence}
             </span>
           ) : null}

@@ -17,7 +17,7 @@ export function DataTable({
 }) {
   return (
     <div className={`overflow-x-auto rounded-lg border border-slate-200 bg-white ${className}`}>
-      <table className="w-full border-separate border-spacing-0 text-[13px]" style={{ minWidth }}>
+      <table className="w-full border-separate border-spacing-0 text-xs" style={{ minWidth }}>
         {children}
       </table>
     </div>
@@ -103,7 +103,7 @@ export function PersonCell({
   const initials = `${parts[0]?.[0] ?? "?"}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase();
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
         {photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photoUrl} alt="" loading="lazy" decoding="async" className={`h-full w-full object-cover ${blur ? "demo-blur" : ""}`} />
@@ -122,7 +122,7 @@ export function PersonCell({
 export function EmptyRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-12 text-center text-[13px] text-slate-500">
+      <td colSpan={colSpan} className="px-3 py-12 text-center text-xs text-slate-500">
         {children}
       </td>
     </tr>

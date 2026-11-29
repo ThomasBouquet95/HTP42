@@ -156,7 +156,7 @@ export function RequestsView({
                           ) : null}
                         </div>
                       ) : t.screenshot?.url ? (
-                        <span className="text-[10px] text-slate-400">📎 screenshot</span>
+                        <span className="text-[11px] text-slate-400">📎 screenshot</span>
                       ) : null}
                     </td>
                     <td className="px-2 py-2 text-slate-600 demo-blur">{t.submittedBy || "—"}</td>
@@ -189,7 +189,7 @@ export function RequestsView({
 
 function Pill({ label, cls }: { label: string; cls: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${cls}`}>
       {label}
     </span>
   );

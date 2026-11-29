@@ -56,7 +56,7 @@ export function ReviewForm({ token, preset }: { token: string; preset?: "approve
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="rounded-lg border border-slate-200 bg-white p-5">
       <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
         Comment <span className="normal-case tracking-normal text-slate-400">(optional to approve, required to reject)</span>
       </label>

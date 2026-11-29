@@ -18,6 +18,10 @@ type NavItem = { href: string; label: string; match: (p: string) => boolean; ico
 
 const under = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
 
+// A sidebar page is active on its own route and on its tab siblings.
+const pageActive = (p: { href: string; also?: string[] }, pathname: string) =>
+  under(p.href)(pathname) || (p.also ?? []).some((h) => under(h)(pathname));
+
 const BASE_NAV: NavItem[] = [
   { href: "/dashboard", label: "Home", match: under("/dashboard"), icon: <HomeIcon /> },
   {
@@ -39,6 +43,12 @@ const PARTNER_PARTS = [
   { href: "/partner/business", label: "Business" },
   { href: "/partner/finance", label: "Finance" },
 ];
+
+const ALSO_LABELS: Record<string, string> = {
+  "/admin/candidates": "Candidates",
+  "/admin/opportunities": "Opportunities",
+  "/admin/surveys": "Client feedback",
+};
 
 const SECTION_ICONS: Record<string, React.ReactNode> = {
   people: <PeopleIcon />,
@@ -93,7 +103,12 @@ export function AppShell({
           ? PARTNER_PARTS.map((p) => ({ href: p.href, label: p.label, group: "Partner" }))
           : [{ href: i.href, label: i.label, group: "Workspace" }],
       ),
-      ...sections.flatMap((s) => s.pages.map((p) => ({ href: p.href, label: p.label, group: s.label }))),
+      ...sections.flatMap((s) =>
+        s.pages.flatMap((p) => [
+          { href: p.href, label: p.label, group: s.label },
+          ...(p.also ?? []).map((h) => ({ href: h, label: ALSO_LABELS[h] ?? h, group: s.label })),
+        ]),
+      ),
     ],
     [mainItems, sections],
   );
@@ -185,7 +200,7 @@ function Sidebar({
   // Accordion: one admin section open at a time. It follows navigation (the
   // section owning the current page opens) and a click on another section
   // swaps to it; clicking the open one closes it.
-  const activeKey = sections.find((x) => x.pages.some((p) => under(p.href)(pathname)))?.key ?? null;
+  const activeKey = sections.find((x) => x.pages.some((p) => pageActive(p, pathname)))?.key ?? null;
   const [openKey, setOpenKey] = useState<string | null>(activeKey);
   useEffect(() => setOpenKey(activeKey), [activeKey]);
 
@@ -194,7 +209,7 @@ function Sidebar({
       <div className="flex items-center px-4 pb-2 pt-4">
         <Link href="/dashboard" aria-label="HTP42 home" className="flex items-center gap-2">
           <Image src="/htp42-mark.png" alt="" width={580} height={326} className="h-5 w-auto" priority />
-          <span className="text-[13px] font-semibold tracking-tight text-slate-900">HTP42</span>
+          <span className="text-xs font-semibold tracking-tight text-slate-900">HTP42</span>
         </Link>
       </div>
 
@@ -202,11 +217,11 @@ function Sidebar({
         <button
           type="button"
           onClick={onSearch}
-          className="flex w-full items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left text-[13px] text-slate-400 shadow-[0_1px_0_rgba(15,23,42,0.02)] transition-colors hover:border-slate-300 hover:text-slate-600"
+          className="flex w-full items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left text-xs text-slate-400 shadow-[0_1px_0_rgba(15,23,42,0.02)] transition-colors hover:border-slate-300 hover:text-slate-600"
         >
           <SearchIcon />
           <span className="flex-1">Jump to…</span>
-          <kbd className="rounded border border-slate-200 bg-slate-50 px-1 text-[10px] font-medium text-slate-400">⌘K</kbd>
+          <kbd className="rounded border border-slate-200 bg-slate-50 px-1 text-[11px] font-medium text-slate-400">⌘K</kbd>
         </button>
       </div>
 
@@ -236,7 +251,7 @@ function Sidebar({
 
         {sections.length > 0 ? (
           <>
-            <div className="mb-1 mt-5 px-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+            <div className="mb-1 mt-5 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
               Admin
             </div>
             <div className="flex flex-col gap-px">
@@ -248,7 +263,7 @@ function Sidebar({
                       type="button"
                       onClick={() => setOpenKey(open ? null : s.key)}
                       aria-expanded={open}
-                      className="group flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/50"
+                      className="group flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-200/50"
                     >
                       <span className="text-slate-400 group-hover:text-slate-600 [&>svg]:h-[15px] [&>svg]:w-[15px]">
                         {SECTION_ICONS[s.key]}
@@ -261,7 +276,7 @@ function Sidebar({
                     {open ? (
                       <div className="mb-1 ml-[15px] flex flex-col gap-px border-l border-slate-200 pl-[9px]">
                         {s.pages.map((p) => (
-                          <SubLink key={p.key} href={p.href} active={under(p.href)(pathname)}>
+                          <SubLink key={p.key} href={p.href} active={pageActive(p, pathname)}>
                             {p.label}
                           </SubLink>
                         ))}
@@ -285,7 +300,7 @@ function SubLink({ href, active, children }: { href: string; active: boolean; ch
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-md px-2 py-[5px] text-[13px] transition-colors ${
+      className={`rounded-md px-2 py-[5px] text-xs transition-colors ${
         active
           ? "bg-white font-medium text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
           : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
@@ -301,7 +316,7 @@ function NavRow({ href, icon, active, children }: { href: string; icon: React.Re
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex items-center gap-2 rounded-md px-2 py-[5px] text-[13px] font-medium transition-colors ${
+      className={`group flex items-center gap-2 rounded-md px-2 py-[5px] text-xs font-medium transition-colors ${
         active
           ? "bg-white text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
           : "text-slate-700 hover:bg-slate-200/50"
@@ -334,7 +349,7 @@ function AccountMenu({ session, photoUrl, admin, partnerTier }: { session: Sessi
       {open ? (
         <div className="htp-panel-in absolute bottom-full left-2 right-2 z-40 mb-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
           {partnerTier ? (
-            <Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100">
+            <Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-100">
               <span className="text-slate-400 [&>svg]:h-3.5 [&>svg]:w-3.5"><UserIcon /></span>
               My profile
             </Link>
@@ -347,7 +362,7 @@ function AccountMenu({ session, photoUrl, admin, partnerTier }: { session: Sessi
           ) : null}
           <div className="my-1 border-t border-slate-100" />
           <form action="/api/auth/signout" method="post">
-            <button type="submit" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100">
+            <button type="submit" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="text-slate-400" aria-hidden>
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -365,7 +380,7 @@ function AccountMenu({ session, photoUrl, admin, partnerTier }: { session: Sessi
       >
         <Avatar photoUrl={photoUrl} session={session} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-slate-900">{session.fullName || session.email}</span>
+          <span className="block truncate text-xs font-medium text-slate-900">{session.fullName || session.email}</span>
           <span className="block truncate text-[11px] text-slate-500">{session.role || "Member"}</span>
         </span>
         <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
@@ -413,7 +428,7 @@ function CommandPalette({ destinations, onClose }: { destinations: Destination[]
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[14vh]">
       <div className="htp-backdrop-in absolute inset-0 bg-slate-900/30" onClick={onClose} />
-      <div role="dialog" aria-label="Jump to a page" className="htp-panel-in relative w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+      <div role="dialog" aria-label="Jump to a page" className="htp-panel-in relative w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center gap-2 border-b border-slate-100 px-3">
           <span className="text-slate-400"><SearchIcon /></span>
           <input
@@ -424,7 +439,7 @@ function CommandPalette({ destinations, onClose }: { destinations: Destination[]
             placeholder="Jump to a page…"
             className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0"
           />
-          <kbd className="rounded border border-slate-200 px-1 text-[10px] text-slate-400">esc</kbd>
+          <kbd className="rounded border border-slate-200 px-1 text-[11px] text-slate-400">esc</kbd>
         </div>
         <ul className="max-h-72 overflow-y-auto p-1">
           {results.length === 0 ? (
@@ -436,7 +451,7 @@ function CommandPalette({ destinations, onClose }: { destinations: Destination[]
                   type="button"
                   onMouseEnter={() => setIndex(i)}
                   onClick={() => go(d)}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] ${
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs ${
                     i === index ? "bg-slate-100 text-slate-900" : "text-slate-700"
                   }`}
                 >
@@ -455,7 +470,7 @@ function CommandPalette({ destinations, onClose }: { destinations: Destination[]
 function Avatar({ photoUrl, session }: { photoUrl?: string | null; session: SessionPayload }) {
   const effective = photoUrl ?? session.photoUrl ?? null;
   return (
-    <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-[10px] font-semibold text-brand-800">
+    <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-[11px] font-semibold text-brand-800">
       {effective ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={effective} alt="" className="h-full w-full object-cover" />

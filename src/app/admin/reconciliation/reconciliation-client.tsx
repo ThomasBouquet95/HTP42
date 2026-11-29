@@ -250,7 +250,7 @@ export function ReconciliationClient({ rows, weeks, totals, liveSend, intakeEmai
               </div>
             ))}
           </div>
-          <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-slate-400">
+          <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-400">
             <Legend cls="bg-rose-400" label="Missing (not found)" />
             <Legend cls="bg-amber-400" label="To review" />
             <Legend cls="bg-sky-400" label="Invoice found" />
@@ -461,7 +461,7 @@ function ReconRow({
           <td colSpan={6} className="px-3 py-3">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Match</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Match</div>
                 {r.matchedInvoiceId ? (
                   <div className="mt-1 flex items-center gap-2 text-xs">
                     <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700 ring-1 ring-sky-200">
@@ -481,7 +481,7 @@ function ReconRow({
                   </button>
                 )}
 
-                <div className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                <div className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   Resolution (no invoice)
                 </div>
                 <select
@@ -501,7 +501,7 @@ function ReconRow({
               </div>
 
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Commentaire</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Commentaire</div>
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
@@ -510,7 +510,7 @@ function ReconRow({
                   placeholder="Outcome notes (e.g. receipt lost, personal expense, invoice already deposited)…"
                   className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs leading-relaxed focus:border-brand-600 focus:outline-none"
                 />
-                <p className="mt-0.5 text-[10px] text-slate-400">Preserved from the file; saved on blur.</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Preserved from the file; saved on blur.</p>
               </div>
             </div>
           </td>
@@ -552,7 +552,7 @@ function Kpi({ label, value, tone }: { label: string; value: number; tone: "slat
   };
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`mt-0.5 text-xl font-semibold tabular-nums ${col[tone]}`}>{value}</div>
     </div>
   );
@@ -635,11 +635,11 @@ function MatchModal({
             <li key={`${c.kind}-${c.id}`} className="flex items-center justify-between gap-3 rounded-md border border-slate-200 px-2.5 py-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
                     {c.kind === "member" ? "Member" : "Vendor"}
                   </span>
                   <span className="truncate font-medium text-slate-800">{c.label || "—"}</span>
-                  {!c.hasPdf ? <span className="text-[10px] text-rose-500">no PDF</span> : null}
+                  {!c.hasPdf ? <span className="text-[11px] text-rose-500">no PDF</span> : null}
                 </div>
                 <div className="mt-0.5 text-[11px] text-slate-500">
                   {c.reference ? `${c.reference} · ` : ""}

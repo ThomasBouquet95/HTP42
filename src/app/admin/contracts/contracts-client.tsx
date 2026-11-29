@@ -540,7 +540,7 @@ export function ContractsAdminClient({
               value: tab.value,
               label: tab.label,
               badge: (
-                <span className="text-[10px] tabular-nums text-slate-400">{tab.count}</span>
+                <span className="text-[11px] tabular-nums text-slate-400">{tab.count}</span>
               ),
             }))}
           />
@@ -801,7 +801,7 @@ function SidePill({ side }: { side: ContractSide }) {
       : "bg-slate-100 text-slate-600 border-slate-200";
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}
+      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}
     >
       {side}
     </span>
@@ -817,7 +817,7 @@ function TypePill({ type }: { type: string }) {
   else if (t.includes("service")) cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
   else if (t.includes("framework")) cls = "bg-teal-50 text-teal-700 border-teal-200";
   return (
-    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}>
       {type}
     </span>
   );
@@ -834,7 +834,7 @@ function StagePill({ stage }: { stage: string }) {
   else if (s === "terminated" || s === "expired") cls = "bg-red-50 text-red-700 border-red-200";
   else if (s === "superseded") cls = "bg-violet-50 text-violet-700 border-violet-200";
   return (
-    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}>
+    <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}>
       {stage}
     </span>
   );
@@ -853,7 +853,7 @@ function ValidityPill({ validity }: { validity: string }) {
   const label = bucket === "Expiry Missing" ? "Expiry missing" : bucket;
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}
+      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}
       title={validity}
     >
       {label}
@@ -917,7 +917,7 @@ function RagPill({
       : "bg-red-50 text-red-700 border-red-200";
   const inner = (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${cls}`}
     >
       <span
         aria-hidden
@@ -1129,7 +1129,7 @@ function OverviewView({
                   <tr key={cl.id} className="border-t border-slate-100 align-middle">
                     <td className="px-2 py-1.5 demo-blur">
                       <div className="truncate">
-                        <span className="font-mono text-[10px] text-slate-500">
+                        <span className="font-mono text-[11px] text-slate-500">
                           {cl.code}
                         </span>{" "}
                         {cl.name}
@@ -1176,7 +1176,7 @@ function OverviewView({
                   <tr key={m.id} className="border-t border-slate-100 align-middle">
                     <td className="px-2 py-1.5 demo-blur">
                       <div className="truncate">
-                        <span className="font-mono text-[10px] text-slate-500">
+                        <span className="font-mono text-[11px] text-slate-500">
                           {m.code}
                         </span>{" "}
                         {m.name}
@@ -1274,7 +1274,7 @@ function OverviewView({
                     >
                       <td className="px-2 py-1.5">
                         <div className="truncate">
-                          <span className="font-mono text-[10px] text-slate-500">
+                          <span className="font-mono text-[11px] text-slate-500">
                             {p.code}
                           </span>{" "}
                           {p.name}
@@ -1348,7 +1348,7 @@ function OverviewView({
                                 className="flex items-center justify-between gap-2 rounded-md bg-white px-2 py-1 ring-1 ring-slate-100"
                               >
                                 <div className="min-w-0 truncate demo-blur text-[11px] text-slate-700">
-                                  <span className="font-mono text-[10px] text-slate-500">
+                                  <span className="font-mono text-[11px] text-slate-500">
                                     {b.code}
                                   </span>{" "}
                                   {b.name}
@@ -1532,13 +1532,13 @@ function SideTabs({
           >
             <div className="min-w-0">
               <div
-                className={`text-[13px] font-semibold leading-tight ${
+                className={`text-xs font-semibold leading-tight ${
                   isActive ? "text-brand-800" : "text-slate-900"
                 }`}
               >
                 {t.label}
               </div>
-              <div className="truncate text-[10px] leading-tight text-slate-500">
+              <div className="truncate text-[11px] leading-tight text-slate-500">
                 {t.hint}
               </div>
             </div>
@@ -1903,7 +1903,7 @@ function NewContractDialog({
                 ? "Drop to upload"
                 : "Drop a PDF or click to pick a file"}
             </div>
-            <div className="text-[10px] text-slate-500">PDF only · max 5 MB</div>
+            <div className="text-[11px] text-slate-500">PDF only · max 5 MB</div>
           </label>
           <input
             ref={inputRef}
@@ -2140,7 +2140,7 @@ function ContractDetailModal({
           <div className="flex shrink-0 items-center gap-2">
             {saving ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700 ring-1 ring-brand-200"
+                className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-brand-200"
                 role="status"
                 aria-live="polite"
               >
