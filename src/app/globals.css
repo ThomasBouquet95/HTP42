@@ -13,6 +13,14 @@ body {
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  /* Inter: contextual alternates + tabular-friendly defaults for a crisper,
+     more "product" feel (matches the Attio-style direction). */
+  font-feature-settings: "cv05" 1, "ss01" 1;
+}
+
+/* Tighten display headings a touch — Inter reads better slightly negative. */
+h1, h2, h3 {
+  letter-spacing: -0.014em;
 }
 
 /* iOS Safari zooms the page in whenever a focused input's font is < 16px.
