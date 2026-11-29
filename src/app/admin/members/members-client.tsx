@@ -662,16 +662,16 @@ export function MembersAdminClient({
           No members match.
         </div>
       ) : (
-        <DataTable minWidth={920}>
+        <DataTable minWidth={640}>
           <thead>
             <tr>
               <Th>Member</Th>
-              <Th>Role</Th>
+              <Th className="hidden xl:table-cell">Role</Th>
               <Th>Level</Th>
               <Th>Status</Th>
               <Th>Availability</Th>
-              <Th>Country</Th>
-              <Th>Staffing</Th>
+              <Th className="hidden xl:table-cell">Country</Th>
+              <Th className="hidden xl:table-cell">Staffing</Th>
               <Th align="right">
                 <span className="sr-only">Actions</span>
               </Th>
@@ -713,7 +713,7 @@ export function MembersAdminClient({
                       ) : null}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap">{m.role || "—"}</Td>
+                  <Td className="hidden whitespace-nowrap xl:table-cell">{m.role || "—"}</Td>
                   <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
                   <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
                   <Td>
@@ -722,8 +722,8 @@ export function MembersAdminClient({
                       {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap">{m.country || "—"}</Td>
-                  <Td className="whitespace-nowrap">
+                  <Td className="hidden whitespace-nowrap xl:table-cell">{m.country || "—"}</Td>
+                  <Td className="hidden whitespace-nowrap xl:table-cell">
                     {m.status === "Inactive" ? (
                       <span className="text-slate-400">—</span>
                     ) : isStaffed ? (
@@ -762,7 +762,7 @@ export function MembersAdminClient({
                 {open ? (
                   <tr>
                     <td colSpan={8} className="border-b border-slate-200 p-0">
-                  <div className="htp-expand-in border-t border-slate-100 bg-slate-50/50 px-3 py-3">
+                  <div className="htp-expand-in w-0 min-w-full bg-slate-50/50 px-4 py-3">
                     {/* Quick status change, top-right and visible on expand. */}
                     <div className="mb-3 flex items-center justify-end gap-1.5">
                       <span className="text-[10px] uppercase tracking-wide text-slate-400">Status</span>

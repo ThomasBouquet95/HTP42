@@ -117,542 +117,248 @@ export default async function DashboardHomePage() {
   const weekState: "submitted" | "draft" | "none" =
     submittedThisWeek > 0 ? "submitted" : hoursThisWeek > 0 ? "draft" : "none";
 
+  const total = earnings.paidLifetimeEur + earnings.pendingLifetimeEur;
+  const paidPct = total > 0 ? (earnings.paidLifetimeEur / total) * 100 : 0;
+  // Raw per-currency totals, shown only for multi-currency consultants.
+  const ccyTotals = new Map<string, number>();
+  for (const [c, v] of earnings.paidByCurrency) ccyTotals.set(c, (ccyTotals.get(c) ?? 0) + v);
+  for (const [c, v] of earnings.pendingByCurrency) ccyTotals.set(c, (ccyTotals.get(c) ?? 0) + v);
+  const ccyEntries = [...ccyTotals.entries()].sort((x, y) => y[1] - x[1]);
+  const streak = earnings.submissionStreakWeeks;
+
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
-      <EarningsHero
-        name={firstName}
-        lifetimeEur={earnings.lifetimeEur}
-        paidEur={earnings.paidLifetimeEur}
-        pendingEur={earnings.pendingLifetimeEur}
-        thisMonthEur={thisMonthEur}
-        monthDelta={monthDelta}
-        months={earnings.months}
-        paidByCurrency={earnings.paidByCurrency}
-        pendingByCurrency={earnings.pendingByCurrency}
-      />
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      {/* Header: greeting on the left, the one thing to do this week on the right. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-slate-900">Welcome back, {firstName}</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500">
+            {activeProjects.length} active project{activeProjects.length === 1 ? "" : "s"} ·{" "}
+            {hoursThisWeek.toFixed(1)} h logged this week
+          </p>
+        </div>
+        <WeekAction state={weekState} hoursThisWeek={hoursThisWeek} draftThisWeek={draftThisWeek} />
+      </div>
 
-      <ThisWeekBanner
-        state={weekState}
-        hoursThisWeek={hoursThisWeek}
-        draftThisWeek={draftThisWeek}
-        streak={earnings.submissionStreakWeeks}
-      />
+      {/* Earnings: lifetime total next to this month, one hairline frame. */}
+      <section className="mt-5 grid overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
+        <div className="min-w-0 p-5">
+          <Label>Total earned with HTP42</Label>
+          <div className="mt-1.5 text-[34px] font-semibold leading-none tracking-tight tabular-nums text-slate-900">
+            {formatEur(earnings.lifetimeEur)}
+          </div>
+          {total > 0 ? (
+            <>
+              <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="bg-brand-600" style={{ width: `${paidPct}%` }} />
+                <div className="bg-brand-200" style={{ width: `${100 - paidPct}%` }} />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />
+                  <span className="font-medium tabular-nums text-slate-800">{formatEur(earnings.paidLifetimeEur)}</span> paid
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-200" />
+                  <span className="font-medium tabular-nums text-slate-800">{formatEur(earnings.pendingLifetimeEur)}</span> pending
+                </span>
+                {ccyEntries.length > 1 ? (
+                  <span className="text-slate-400">
+                    {ccyEntries.map(([c, v]) => `${v.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${c}`).join(" · ")}
+                  </span>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500">Your earnings appear here once your first invoice is raised.</p>
+          )}
+        </div>
+        <div className="min-w-0 border-t border-slate-200 p-5 lg:border-l lg:border-t-0">
+          <div className="flex items-center justify-between gap-3">
+            <Label>This month</Label>
+            {monthDelta != null ? (
+              <span className={`text-xs font-medium tabular-nums ${monthDelta >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                {monthDelta >= 0 ? "+" : "−"}
+                {Math.abs(monthDelta * 100).toFixed(0)}% vs last month
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-1.5 text-2xl font-semibold leading-none tracking-tight tabular-nums text-slate-900">
+            {formatEur(thisMonthEur)}
+          </div>
+          <div className="mt-4">
+            <Sparkline months={earnings.months} />
+          </div>
+        </div>
+      </section>
 
-      {/* Stats strip */}
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={<FlameIcon />}
-          tone={earnings.submissionStreakWeeks >= 4 ? "amber" : "slate"}
+      {/* Key figures: one frame, hairline dividers, no decoration. */}
+      <section className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-4">
+        <Stat
           label="Submission streak"
-          value={
-            earnings.submissionStreakWeeks > 0
-              ? `${earnings.submissionStreakWeeks} ${earnings.submissionStreakWeeks === 1 ? "week" : "weeks"}`
-              : "Start one"
-          }
-          sub={
-            earnings.submissionStreakWeeks > 0
-              ? "Keep submitting weekly to grow it"
-              : "Submit this week's timesheet"
-          }
+          value={streak > 0 ? `${streak} week${streak === 1 ? "" : "s"}` : "—"}
+          sub={streak > 0 ? "Submit weekly to keep it" : "Starts with this week's timesheet"}
         />
-        <StatCard
-          icon={<TrophyIcon />}
-          tone="yellow"
+        <Stat label="Days billed this year" value={earnings.daysBilledYtd.toFixed(1)} sub={`${daysThisMonth.toFixed(1)} this month`} />
+        <Stat
           label="Best month"
           value={earnings.best ? formatEur(earnings.best.eur) : "—"}
-          sub={earnings.best ? earnings.best.label : "First invoice incoming"}
+          sub={earnings.best ? earnings.best.label : "After your first invoice"}
         />
-        <StatCard
-          icon={<CalendarIcon />}
-          tone="brand"
-          label="Days billed YTD"
-          value={earnings.daysBilledYtd.toFixed(1)}
-          sub={`${daysThisMonth.toFixed(1)} d this month`}
-        />
-        <StatCard
-          icon={<RocketIcon />}
-          tone="emerald"
+        <Stat
           label="Months active"
           value={String(earnings.monthsActive)}
-          sub={`${projects.length} project${projects.length === 1 ? "" : "s"} touched`}
+          sub={`${projects.length} project${projects.length === 1 ? "" : "s"} so far`}
         />
       </section>
 
-      {/* Earnings chart */}
-      <section className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:px-5">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-sm font-semibold text-slate-900">Earnings, last 12 months</h2>
-          <span className="text-[11px] text-slate-500">Paid + pending, EUR equivalent</span>
-        </div>
-        <div className="mt-2">
-          <EarningsChart months={earnings.months} current={currentMonthKey} />
-        </div>
-      </section>
+      <div className="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        {/* Earnings chart */}
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[13px] font-semibold text-slate-900">Earnings, last 12 months</h2>
+            <span className="text-[11px] text-slate-400">Paid + pending, in EUR</span>
+          </div>
+          <div className="mt-3">
+            <EarningsChart months={earnings.months} current={currentMonthKey} />
+          </div>
+        </section>
 
-      {/* Projects + quick actions */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Your projects</h2>
-            <Link
-              href="/timesheets/projects"
-              className="text-[11px] font-medium text-brand-700 hover:underline"
-            >
-              See all →
+        {/* Projects */}
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between px-5 pb-2 pt-5">
+            <h2 className="text-[13px] font-semibold text-slate-900">Your projects</h2>
+            <Link href="/timesheets/projects" className="text-xs font-medium text-brand-700 hover:underline">
+              View all
             </Link>
           </div>
           {recent.length === 0 ? (
-            <p className="mt-3 text-xs text-slate-500">
-              You don't have any active staffings yet. An administrator will add you to a project
-              soon.
+            <p className="px-5 pb-5 text-xs leading-relaxed text-slate-500">
+              No active staffing yet. Once you are staffed on a project it shows here with your allocated days.
             </p>
           ) : (
-            <ul className="mt-3 space-y-2">
+            <ul>
               {recent.map((p) => {
                 const allocHours = p.daysAllocatedTotal * HOURS_PER_DAY;
-                const pct =
-                  allocHours > 0 ? Math.min(100, (p.hoursActualTotal / allocHours) * 100) : 0;
+                const pct = allocHours > 0 ? Math.min(100, (p.hoursActualTotal / allocHours) * 100) : 0;
                 const over = p.hoursActualTotal > allocHours && allocHours > 0;
                 return (
-                  <li
-                    key={p.projectCode}
-                    className="rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2"
-                  >
+                  <li key={p.projectCode} className="border-t border-slate-100 px-5 py-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-slate-500">{p.projectCode}</span>
-                      <span className="truncate text-sm font-medium text-slate-900">
-                        {p.projectName || "—"}
-                      </span>
-                      {p.status ? (
-                        <StatusPill status={p.status} className="shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-900">{p.projectName || p.projectCode}</span>
+                      {p.status ? <StatusPill status={p.status} className="shrink-0" /> : null}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-slate-400">{p.projectCode}</span>
+                      {allocHours > 0 ? (
+                        <>
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-100">
+                            <div className={`h-full ${over ? "bg-amber-500" : "bg-brand-600"}`} style={{ width: `${Math.max(2, pct)}%` }} />
+                          </div>
+                          <span className="whitespace-nowrap text-[11px] tabular-nums text-slate-500">
+                            {p.daysActualTotal.toFixed(1)} / {p.daysAllocatedTotal.toFixed(1)} d
+                          </span>
+                        </>
                       ) : null}
                     </div>
-                    {allocHours > 0 ? (
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className="h-1 flex-1 rounded-full bg-slate-200/70 overflow-hidden">
-                          <div
-                            className={`h-full ${over ? "bg-amber-500" : "bg-brand-600"}`}
-                            style={{ width: `${Math.max(2, pct)}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] tabular-nums text-slate-500 whitespace-nowrap">
-                          {p.daysActualTotal.toFixed(1)} / {p.daysAllocatedTotal.toFixed(1)} d
-                        </span>
-                      </div>
-                    ) : null}
                   </li>
                 );
               })}
             </ul>
           )}
-          <div className="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-            <span className="font-medium text-slate-700">{activeProjects.length}</span> active ·{" "}
-            <span className="font-medium text-slate-700">{hoursThisWeek.toFixed(1)} h</span> logged
-            this week
-            {submittedThisWeek > 0 ? (
-              <span className="ml-1 text-emerald-600">· {submittedThisWeek} submitted</span>
-            ) : draftThisWeek > 0 ? (
-              <span className="ml-1 text-amber-600">· {draftThisWeek} still draft</span>
-            ) : (
-              <span className="ml-1 text-slate-400">· nothing logged yet</span>
-            )}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">Quick actions</h2>
-          <div className="mt-3 grid gap-2">
-            <ActionLink
-              href="/timesheets/mine"
-              title="Submit a timesheet"
-              caption={
-                submittedThisWeek > 0
-                  ? "This week's done, log next week's hours"
-                  : "Don't break the streak, submit this week"
-              }
-              tone="brand"
-              Icon={ClockIcon}
-            />
-            <ActionLink
-              href="/timesheets/projects"
-              title="My projects"
-              caption="See where you're staffed and team progress"
-              tone="emerald"
-              Icon={FolderIcon}
-            />
-            <ActionLink
-              href="/profile"
-              title="My profile"
-              caption="Photo, CV, contact details"
-              tone="violet"
-              Icon={UserIcon}
-            />
-          </div>
         </section>
       </div>
     </main>
   );
 }
 
-// ----- Hero ------------------------------------------------------------------
-
-function EarningsHero({
-  name,
-  lifetimeEur,
-  paidEur,
-  pendingEur,
-  thisMonthEur,
-  monthDelta,
-  months,
-  paidByCurrency,
-  pendingByCurrency,
-}: {
-  name: string;
-  lifetimeEur: number;
-  paidEur: number;
-  pendingEur: number;
-  thisMonthEur: number;
-  monthDelta: number | null;
-  months: { key: string; paidEur: number; pendingEur: number }[];
-  paidByCurrency: Map<string, number>;
-  pendingByCurrency: Map<string, number>;
-}) {
-  // Raw per-currency totals for multi-currency consultants.
-  const ccyTotals = new Map<string, number>();
-  for (const [c, v] of paidByCurrency) ccyTotals.set(c, (ccyTotals.get(c) ?? 0) + v);
-  for (const [c, v] of pendingByCurrency) ccyTotals.set(c, (ccyTotals.get(c) ?? 0) + v);
-  const ccyEntries = [...ccyTotals.entries()].sort((a, b) => b[1] - a[1]);
-
-  const total = paidEur + pendingEur;
-  const paidPct = total > 0 ? (paidEur / total) * 100 : 0;
-  const pendingPct = total > 0 ? (pendingEur / total) * 100 : 0;
-
-  return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {/* Greeting — quiet, the sidebar already carries the brand. */}
-      <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-        <h1 className="truncate text-lg font-semibold text-slate-900 sm:text-xl">Welcome back, {name}.</h1>
-        <p className="mt-0.5 text-xs text-slate-500">Your earnings, hours and projects with HTP42.</p>
-      </div>
-
-      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1.5fr_1fr]">
-        {/* Lifetime earnings + paid/pending split */}
-        <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-wide text-slate-400">
-            Total earned with HTP42
-          </div>
-          <div className="mt-1 text-4xl font-semibold tabular-nums text-slate-900 sm:text-5xl">
-            {formatEur(lifetimeEur)}
-          </div>
-          {total > 0 ? (
-            <>
-              <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
-                <div className="bg-brand-600" style={{ width: `${paidPct}%` }} />
-                <div className="bg-brand-300" style={{ width: `${pendingPct}%` }} />
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />
-                  <b className="font-semibold text-slate-700">{formatEur(paidEur)}</b> paid
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-300" />
-                  <b className="font-semibold text-slate-700">{formatEur(pendingEur)}</b> pending
-                </span>
-                {ccyEntries.length > 1 ? (
-                  <span className="text-slate-400">
-                    ·{" "}
-                    {ccyEntries
-                      .map(([c, v]) => `${v.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${c}`)
-                      .join(" · ")}
-                  </span>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              Your earnings appear here once your first invoice is raised.
-            </p>
-          )}
-        </div>
-
-        {/* This month + 12-month trend */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] uppercase tracking-wide text-slate-500">This month</span>
-            {monthDelta != null ? (
-              <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                  monthDelta >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
-                }`}
-              >
-                {monthDelta >= 0 ? "▲" : "▼"} {Math.abs(monthDelta * 100).toFixed(0)}% vs last
-              </span>
-            ) : null}
-          </div>
-          <div className="mt-0.5 text-2xl font-semibold tabular-nums text-slate-900">
-            {formatEur(thisMonthEur)}
-          </div>
-          <div className="mt-3">
-            <Sparkline months={months} />
-          </div>
-          <div className="mt-1 text-[10px] text-slate-400">Last 12 months</div>
-        </div>
-      </div>
-    </section>
-  );
+function Label({ children }: { children: React.ReactNode }) {
+  return <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{children}</div>;
 }
 
-// A compact inline trend of monthly earnings (paid + pending, EUR). Server-
-// rendered SVG — a soft brand area with a crisp line and a dot on the latest
-// month.
-function Sparkline({ months }: { months: { paidEur: number; pendingEur: number }[] }) {
-  const vals = months.map((m) => m.paidEur + m.pendingEur);
-  if (vals.length === 0) return <div className="h-10" aria-hidden />;
-  const w = 240;
-  const h = 40;
-  const pad = 3;
-  const max = Math.max(1, ...vals);
-  const n = vals.length;
-  const step = n > 1 ? w / (n - 1) : 0;
-  const pt = (v: number, i: number) => {
-    const x = n > 1 ? i * step : w / 2;
-    const y = h - pad - (v / max) * (h - pad * 2);
-    return [x, y] as const;
-  };
-  const pts = vals.map((v, i) => pt(v, i));
-  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `0,${h} ${line} ${w},${h}`;
-  const [lx, ly] = pts[pts.length - 1];
+function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-10 w-full" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id="htp42-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1E91F9" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#1E91F9" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={area} fill="url(#htp42-spark)" />
-      <polyline
-        points={line}
-        fill="none"
-        stroke="#1E91F9"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <circle cx={lx} cy={ly} r="2.5" fill="#1E91F9" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-// State-aware nudge for the single most important weekly action: logging and
-// submitting the current week's timesheet.
-function ThisWeekBanner({
-  state,
-  hoursThisWeek,
-  draftThisWeek,
-  streak,
-}: {
-  state: "submitted" | "draft" | "none";
-  hoursThisWeek: number;
-  draftThisWeek: number;
-  streak: number;
-}) {
-  const cfg =
-    state === "submitted"
-      ? {
-          ring: "border-emerald-200 bg-emerald-50",
-          iconWrap: "bg-emerald-100 text-emerald-700",
-          icon: <CheckIcon />,
-          title: "This week is submitted",
-          msg: `${hoursThisWeek.toFixed(1)} h logged${streak > 0 ? ` · ${streak}-week streak 🔥` : ""}`,
-          cta: "View timesheets",
-        }
-      : state === "draft"
-        ? {
-            ring: "border-amber-200 bg-amber-50",
-            iconWrap: "bg-amber-100 text-amber-700",
-            icon: <PencilIcon />,
-            title: "Finish this week's timesheet",
-            msg: `${hoursThisWeek.toFixed(1)} h in draft${draftThisWeek > 0 ? ` · ${draftThisWeek} to submit` : ""}`,
-            cta: "Review & submit",
-          }
-        : {
-            ring: "border-brand-200 bg-brand-50",
-            iconWrap: "bg-brand-100 text-brand-700",
-            icon: <ClockIcon />,
-            title: "Log this week's hours",
-            msg: "Nothing logged yet this week — keep your streak going.",
-            cta: "Add timesheet",
-          };
-  return (
-    <Link
-      href="/timesheets/mine"
-      className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm transition hover:shadow ${cfg.ring}`}
-    >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cfg.iconWrap}`}>
-        {cfg.icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold text-slate-900">{cfg.title}</div>
-        <div className="text-xs text-slate-600">{cfg.msg}</div>
-      </div>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200 transition group-hover:bg-white">
-        {cfg.cta} <span aria-hidden>→</span>
-      </span>
-    </Link>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function PencilIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-      <path d="M4 20l4-1L19 8l-3-3L5 16l-1 4Z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-// ----- Small UI bits ---------------------------------------------------------
-
-const TONE_ACCENT: Record<string, string> = {
-  brand: "bg-brand-50 text-brand-700 ring-brand-100",
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  violet: "bg-violet-50 text-violet-700 ring-violet-100",
-  amber: "bg-amber-50 text-amber-700 ring-amber-100",
-  yellow: "bg-yellow-50 text-yellow-700 ring-yellow-100",
-  slate: "bg-slate-50 text-slate-700 ring-slate-200",
-};
-
-function StatCard({
-  icon,
-  tone,
-  label,
-  value,
-  sub,
-}: {
-  icon: React.ReactNode;
-  tone: keyof typeof TONE_ACCENT;
-  label: string;
-  value: string;
-  sub: string;
-}) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-      <div className="flex items-center gap-2">
-        <span
-          className={`inline-flex h-7 w-7 items-center justify-center rounded-md ring-1 ${TONE_ACCENT[tone]}`}
-        >
-          {icon}
-        </span>
-        <span className="text-[11px] uppercase tracking-wide text-slate-500">{label}</span>
-      </div>
-      <div className="mt-2 text-xl font-semibold tabular-nums text-slate-900">{value}</div>
-      <div className="mt-0.5 text-[11px] text-slate-500">{sub}</div>
+    <div className="border-slate-200 p-5 [&:nth-child(even)]:border-l [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+2)]:border-l lg:[&:nth-child(n+3)]:border-t-0">
+      <Label>{label}</Label>
+      <div className="mt-1.5 text-xl font-semibold leading-none tracking-tight tabular-nums text-slate-900">{value}</div>
+      <div className="mt-1.5 text-xs text-slate-500">{sub}</div>
     </div>
   );
 }
 
-function ActionLink({
-  href,
-  title,
-  caption,
-  tone,
-  Icon,
+// The single most important weekly action, as one button with its status
+// beside it: log and submit this week's timesheet.
+function WeekAction({
+  state,
+  hoursThisWeek,
+  draftThisWeek,
 }: {
-  href: string;
-  title: string;
-  caption: string;
-  tone: keyof typeof TONE_ACCENT;
-  Icon: () => React.ReactNode;
+  state: "submitted" | "draft" | "none";
+  hoursThisWeek: number;
+  draftThisWeek: number;
 }) {
-  return (
-    <Link
-      href={href}
-      className="group flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 transition hover:border-brand-300 hover:shadow-sm"
-    >
-      <span
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ring-1 ${TONE_ACCENT[tone]}`}
-      >
-        <Icon />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-slate-900 group-hover:text-brand-700">
-          {title}
+  if (state === "submitted") {
+    return (
+      <div className="flex items-center gap-3">
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-emerald-700">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          This week is submitted
         </span>
-        <span className="block text-[11px] text-slate-500">{caption}</span>
+        <Link href="/timesheets/mine" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+          View timesheets
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-500">
+        <span className={`h-1.5 w-1.5 rounded-full ${state === "draft" ? "bg-amber-500" : "bg-slate-300"}`} />
+        {state === "draft"
+          ? `${hoursThisWeek.toFixed(1)} h in draft${draftThisWeek > 0 ? ` · ${draftThisWeek} to submit` : ""}`
+          : "Nothing logged this week"}
       </span>
-    </Link>
+      <Link href="/timesheets/mine" className="rounded-md bg-brand-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-brand-700">
+        {state === "draft" ? "Review and submit" : "Log this week"}
+      </Link>
+    </div>
+  );
+}
+
+// Compact trend of monthly earnings (paid + pending, EUR), server-rendered.
+function Sparkline({ months }: { months: { paidEur: number; pendingEur: number }[] }) {
+  const vals = months.map((m) => m.paidEur + m.pendingEur);
+  if (vals.length === 0) return <div className="h-12" aria-hidden />;
+  const w = 240;
+  const h = 48;
+  const pad = 4;
+  const max = Math.max(1, ...vals);
+  const n = vals.length;
+  const step = n > 1 ? w / (n - 1) : 0;
+  const pts = vals.map((v, i) => [n > 1 ? i * step : w / 2, h - pad - (v / max) * (h - pad * 2)] as const);
+  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  return (
+    <>
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-full" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <linearGradient id="htp42-spark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1E91F9" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#1E91F9" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={`0,${h} ${line} ${w},${h}`} fill="url(#htp42-spark)" />
+        <polyline points={line} fill="none" stroke="#1E91F9" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+        <span>12 months ago</span>
+        <span>Now</span>
+      </div>
+    </>
   );
 }
 
 function formatEur(v: number): string {
   return `${Math.round(v).toLocaleString("en-US")} €`;
-}
-
-// Icons --------------------------------------------------------------------
-
-function ClockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3.5 2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function FolderIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function UserIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <circle cx="12" cy="9" r="3.5" />
-      <path d="M4 20c1-4 5-6 8-6s7 2 8 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function FlameIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M12 3s4 4 4 8a4 4 0 1 1-8 0c0-1.5.6-3 1.5-4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M9 17a3 3 0 1 0 6 0c0-1.5-1-2.5-2-3.5-1 1-2 2-2 3.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function TrophyIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" />
-      <path d="M16 6h3a3 3 0 0 1-3 3M8 6H5a3 3 0 0 0 3 3M12 12v5M9 19h6" strokeLinecap="round" />
-    </svg>
-  );
-}
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <rect x="3.5" y="5" width="17" height="15" rx="2" />
-      <path d="M3.5 9h17M8 3v4M16 3v4" strokeLinecap="round" />
-    </svg>
-  );
-}
-function RocketIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M14 4c4 1 6 3 6 6-3 0-5 2-6 6-1-4-3-6-6-6 1-3 3-5 6-6Z" strokeLinejoin="round" />
-      <circle cx="15" cy="9" r="1.5" />
-      <path d="M9 15c-2 1-3 3-3 5 2 0 4-1 5-3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
 }

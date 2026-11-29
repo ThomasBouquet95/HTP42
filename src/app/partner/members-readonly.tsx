@@ -112,16 +112,16 @@ export function PartnerMembers({
           No members match.
         </div>
       ) : (
-        <DataTable minWidth={860}>
+        <DataTable minWidth={600}>
           <thead>
             <tr>
               <Th>Member</Th>
-              <Th>Role</Th>
+              <Th className="hidden xl:table-cell">Role</Th>
               <Th>Level</Th>
               <Th>Status</Th>
               <Th>Availability</Th>
-              <Th>Country</Th>
-              <Th>Projects</Th>
+              <Th className="hidden xl:table-cell">Country</Th>
+              <Th className="hidden xl:table-cell">Projects</Th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +149,7 @@ export function PartnerMembers({
                         />
                       </span>
                     </Td>
-                    <Td className="whitespace-nowrap">{m.role || "—"}</Td>
+                    <Td className="hidden whitespace-nowrap xl:table-cell">{m.role || "—"}</Td>
                     <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
                     <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
                     <Td>
@@ -158,8 +158,8 @@ export function PartnerMembers({
                         {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}
                       </span>
                     </Td>
-                    <Td className="whitespace-nowrap">{m.country || "—"}</Td>
-                    <Td className="whitespace-nowrap">
+                    <Td className="hidden whitespace-nowrap xl:table-cell">{m.country || "—"}</Td>
+                    <Td className="hidden whitespace-nowrap xl:table-cell">
                       {projects.length > 0 ? (
                         <span className="flex flex-wrap gap-1">
                           {projects.slice(0, 2).map((p) => (
@@ -174,7 +174,8 @@ export function PartnerMembers({
                   </Tr>
                   {open ? (
                     <tr>
-                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 px-4 py-3">
+                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 p-0">
+                        <div className="w-0 min-w-full px-4 py-3">
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
                           <Field label="Email" blur>{m.email || "—"}</Field>
                           <Field label="Phone" blur>{m.phone || "—"}</Field>
@@ -189,6 +190,7 @@ export function PartnerMembers({
                           <span className="text-[10px] uppercase tracking-wide text-slate-400">Documents</span>
                           <DownloadChip url={m.cv?.url} title="Open CV" emptyTitle="No CV" />
                           <DownloadChip url={m.onePager?.url} title="Open one-pager" emptyTitle="No one-pager" />
+                        </div>
                         </div>
                       </td>
                     </tr>

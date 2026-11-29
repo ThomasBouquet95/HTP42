@@ -86,15 +86,15 @@ export function PartnerProjects({
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-slate-200 bg-white py-12 text-center text-sm text-slate-500">No projects match.</div>
       ) : (
-        <DataTable minWidth={820}>
+        <DataTable minWidth={560}>
           <thead>
             <tr>
               <Th>Code</Th>
               <Th>Project</Th>
               <Th>Client</Th>
-              <Th>Type</Th>
+              <Th className="hidden xl:table-cell">Type</Th>
               <Th>Status</Th>
-              <Th>Dates</Th>
+              <Th className="hidden xl:table-cell">Dates</Th>
               <Th align="right">Contract</Th>
             </tr>
           </thead>
@@ -114,7 +114,7 @@ export function PartnerProjects({
                     </Td>
                     <Td><span className="font-medium text-slate-900">{p.projectName || "—"}</span></Td>
                     <Td className="whitespace-nowrap">{clientOf(p)}</Td>
-                    <Td className="whitespace-nowrap">{p.type || "—"}</Td>
+                    <Td className="hidden whitespace-nowrap xl:table-cell">{p.type || "—"}</Td>
                     <Td>
                       {p.status ? (
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[p.status] ?? "bg-slate-100 text-slate-600"}`}>{p.status}</span>
@@ -122,12 +122,13 @@ export function PartnerProjects({
                         "—"
                       )}
                     </Td>
-                    <Td className="whitespace-nowrap tabular-nums text-slate-600">{dateRange(p.startDate, p.endDate)}</Td>
+                    <Td className="hidden whitespace-nowrap tabular-nums text-slate-600 xl:table-cell">{dateRange(p.startDate, p.endDate)}</Td>
                     <Td align="right" className="whitespace-nowrap tabular-nums">{money(p.totalAmount, p.currency)}</Td>
                   </Tr>
                   {open ? (
                     <tr>
-                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 px-4 py-3">
+                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 p-0">
+                        <div className="w-0 min-w-full px-4 py-3">
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
                           <Field label="Leads">{p.projectLeaderCodes.length ? p.projectLeaderCodes.join(", ") : "—"}</Field>
                           <Field label="Purchase order">{p.purchaseOrder || "—"}</Field>
@@ -135,6 +136,7 @@ export function PartnerProjects({
                         {p.objective ? (
                           <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600">{p.objective}</p>
                         ) : null}
+                        </div>
                       </td>
                     </tr>
                   ) : null}
