@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,6 +33,13 @@ const PARTNER_NAV: NavItem[] = [
   { href: "/profile", label: "Profile", match: under("/profile"), icon: <UserIcon /> },
 ];
 
+// The three parts of the Partner space, shown under "Partner" while you're in it.
+const PARTNER_PARTS = [
+  { href: "/partner/network", label: "Network" },
+  { href: "/partner/business", label: "Business" },
+  { href: "/partner/finance", label: "Finance" },
+];
+
 const SECTION_ICONS: Record<string, React.ReactNode> = {
   people: <PeopleIcon />,
   delivery: <BriefcaseIcon />,
@@ -40,8 +47,6 @@ const SECTION_ICONS: Record<string, React.ReactNode> = {
   legal: <ScaleIcon />,
   settings: <GearIcon />,
 };
-
-const COLLAPSE_KEY = "htp42-sidebar-sections";
 
 export function AppShell({
   session,
@@ -83,7 +88,11 @@ export function AppShell({
   // Everything reachable, flattened for the quick-jump.
   const destinations = useMemo(
     () => [
-      ...mainItems.map((i) => ({ href: i.href, label: i.label, group: "Workspace" })),
+      ...mainItems.flatMap((i) =>
+        i.href === "/partner"
+          ? PARTNER_PARTS.map((p) => ({ href: p.href, label: p.label, group: "Partner" }))
+          : [{ href: i.href, label: i.label, group: "Workspace" }],
+      ),
       ...sections.flatMap((s) => s.pages.map((p) => ({ href: p.href, label: p.label, group: s.label }))),
     ],
     [mainItems, sections],
@@ -173,28 +182,12 @@ function Sidebar({
   pathname: string;
   onSearch: () => void;
 }) {
-  // Which admin sections are open. Persisted per browser; a section that owns
-  // the current page is always shown open.
-  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(COLLAPSE_KEY);
-      if (raw) setOpenMap(JSON.parse(raw) as Record<string, boolean>);
-    } catch {
-      // ignore — defaults apply
-    }
-  }, []);
-  const toggle = useCallback((key: string, next: boolean) => {
-    setOpenMap((prev) => {
-      const map = { ...prev, [key]: next };
-      try {
-        window.localStorage.setItem(COLLAPSE_KEY, JSON.stringify(map));
-      } catch {
-        // ignore
-      }
-      return map;
-    });
-  }, []);
+  // Accordion: one admin section open at a time. It follows navigation (the
+  // section owning the current page opens) and a click on another section
+  // swaps to it; clicking the open one closes it.
+  const activeKey = sections.find((x) => x.pages.some((p) => under(p.href)(pathname)))?.key ?? null;
+  const [openKey, setOpenKey] = useState<string | null>(activeKey);
+  useEffect(() => setOpenKey(activeKey), [activeKey]);
 
   return (
     <>
@@ -219,11 +212,26 @@ function Sidebar({
 
       <nav aria-label="Primary" className="flex-1 overflow-y-auto px-2.5 pb-3">
         <div className="flex flex-col gap-px">
-          {mainItems.map((item) => (
-            <NavRow key={item.href} href={item.href} icon={item.icon} active={item.match(pathname)}>
-              {item.label}
-            </NavRow>
-          ))}
+          {mainItems.map((item) => {
+            const active = item.match(pathname);
+            const parts = item.href === "/partner" ? PARTNER_PARTS : null;
+            return (
+              <div key={item.href}>
+                <NavRow href={parts ? parts[0].href : item.href} icon={item.icon} active={active && !parts}>
+                  <span className={parts && active ? "text-slate-900" : undefined}>{item.label}</span>
+                </NavRow>
+                {parts && active ? (
+                  <div className="mb-1 ml-[15px] flex flex-col gap-px border-l border-slate-200 pl-[9px]">
+                    {parts.map((p) => (
+                      <SubLink key={p.href} href={p.href} active={under(p.href)(pathname)}>
+                        {p.label}
+                      </SubLink>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
 
         {sections.length > 0 ? (
@@ -233,13 +241,12 @@ function Sidebar({
             </div>
             <div className="flex flex-col gap-px">
               {sections.map((s) => {
-                const hasActive = s.pages.some((p) => under(p.href)(pathname));
-                const open = hasActive || (openMap[s.key] ?? !s.quiet);
+                const open = openKey === s.key;
                 return (
                   <div key={s.key}>
                     <button
                       type="button"
-                      onClick={() => toggle(s.key, !open)}
+                      onClick={() => setOpenKey(open ? null : s.key)}
                       aria-expanded={open}
                       className="group flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/50"
                     >
@@ -253,23 +260,11 @@ function Sidebar({
                     </button>
                     {open ? (
                       <div className="mb-1 ml-[15px] flex flex-col gap-px border-l border-slate-200 pl-[9px]">
-                        {s.pages.map((p) => {
-                          const active = under(p.href)(pathname);
-                          return (
-                            <Link
-                              key={p.key}
-                              href={p.href}
-                              aria-current={active ? "page" : undefined}
-                              className={`rounded-md px-2 py-[5px] text-[13px] transition-colors ${
-                                active
-                                  ? "bg-white font-medium text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
-                                  : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
-                              }`}
-                            >
-                              {p.label}
-                            </Link>
-                          );
-                        })}
+                        {s.pages.map((p) => (
+                          <SubLink key={p.key} href={p.href} active={under(p.href)(pathname)}>
+                            {p.label}
+                          </SubLink>
+                        ))}
                       </div>
                     ) : null}
                   </div>
@@ -282,6 +277,22 @@ function Sidebar({
 
       <AccountMenu session={session} photoUrl={photoUrl} admin={admin} partnerTier={partnerTier} />
     </>
+  );
+}
+
+function SubLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`rounded-md px-2 py-[5px] text-[13px] transition-colors ${
+        active
+          ? "bg-white font-medium text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
+          : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }
 

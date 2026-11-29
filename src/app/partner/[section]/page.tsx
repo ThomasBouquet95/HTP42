@@ -1,0 +1,76 @@
+import { notFound, redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { canAccessPartnerTier } from "@/lib/session";
+import {
+  CANDIDATE_STATUSES,
+  CURRENCIES,
+  NETWORK_LEVELS,
+  PROJECT_STATUSES,
+  PROJECT_TYPES,
+  listAllMembers,
+  listAllStaffings,
+  listCandidates,
+  listClients,
+  listOpportunities,
+  listProjects,
+} from "@/lib/airtable";
+import { PartnerBusiness, PartnerFinance, PartnerNetwork } from "../partner-workspace";
+
+export const dynamic = "force-dynamic";
+
+// The Partner space has three parts, each its own URL so the sidebar can link
+// straight to it: Network (members + candidates), Business (projects +
+// opportunities) and Finance (empty for now).
+export default async function PartnerSectionPage({ params }: { params: Promise<{ section: string }> }) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (!canAccessPartnerTier(session.role)) redirect("/dashboard");
+  const { section } = await params;
+
+  let body: React.ReactNode;
+  if (section === "network") {
+    const [members, staffings, candidates] = await Promise.all([
+      listAllMembers(),
+      listAllStaffings(),
+      listCandidates(),
+    ]);
+    body = (
+      <PartnerNetwork
+        members={members}
+        staffings={staffings.map((s) => ({
+          memberRecordIds: s.memberRecordIds,
+          status: s.status,
+          projectCode: s.projectCode,
+          projectName: s.projectName,
+        }))}
+        levels={NETWORK_LEVELS}
+        candidates={candidates}
+        candidateStatuses={CANDIDATE_STATUSES}
+      />
+    );
+  } else if (section === "business") {
+    const [projects, clients, opportunities, members] = await Promise.all([
+      listProjects(),
+      listClients(),
+      listOpportunities(),
+      listAllMembers(),
+    ]);
+    body = (
+      <PartnerBusiness
+        projects={projects}
+        clients={clients.map((c) => ({ id: c.id, code: c.clientCode, name: c.clientName }))}
+        opportunities={opportunities}
+        currencies={CURRENCIES}
+        projectTypes={PROJECT_TYPES}
+        projectStatuses={PROJECT_STATUSES}
+        memberOpts={members.map((m) => ({ id: m.id, code: m.memberCode, name: m.fullName }))}
+      />
+    );
+  } else if (section === "finance") {
+    body = <PartnerFinance />;
+  } else {
+    notFound();
+  }
+
+  return <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">{body}</main>;
+}

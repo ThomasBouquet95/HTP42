@@ -9,8 +9,6 @@ export type SidebarNavPage = { key: string; href: string; label: string };
 export type SidebarNavCategory = {
   key: string;
   label: string;
-  // Collapsed until the user opens it (or lands inside it).
-  quiet?: boolean;
   pages: SidebarNavPage[];
 };
 
@@ -52,7 +50,6 @@ const SECTIONS: SidebarNavCategory[] = [
   {
     key: "legal",
     label: "Legal & documents",
-    quiet: true,
     pages: [
       { key: "legalcockpit", href: "/admin/legal", label: "Overview" },
       { key: "contracts", href: "/admin/contracts", label: "Contracts" },
@@ -62,7 +59,6 @@ const SECTIONS: SidebarNavCategory[] = [
   {
     key: "settings",
     label: "Settings",
-    quiet: true,
     pages: [
       { key: "settings", href: "/admin/roles", label: "Roles & access" },
       { key: "emails", href: "/admin/emails", label: "Emails" },
