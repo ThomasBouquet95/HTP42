@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminAction } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { createCandidate, type CandidateStatus } from "@/lib/airtable";
 import { candidateCreateSchema } from "./schema";
 import { apiError, zodMessage } from "@/lib/errors";
@@ -7,7 +7,7 @@ import { apiError, zodMessage } from "@/lib/errors";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = await request.json().catch(() => null);

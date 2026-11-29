@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminAction } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { addCandidateNote, deleteCandidateNote } from "@/lib/airtable";
 import { apiError, zodMessage } from "@/lib/errors";
 
@@ -11,7 +11,7 @@ const delSchema = z.object({ noteId: z.string().min(1).max(64) });
 
 // Append a dated note.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
   const body = await request.json().catch(() => null);
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 // Remove a note by id.
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
   const body = await request.json().catch(() => null);

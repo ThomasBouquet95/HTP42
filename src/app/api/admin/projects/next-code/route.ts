@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAdminSession } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import { nextProjectCode } from "@/lib/airtable";
 
 export async function GET(request: Request) {
-  const session = await requireAdminSession();
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const url = new URL(request.url);

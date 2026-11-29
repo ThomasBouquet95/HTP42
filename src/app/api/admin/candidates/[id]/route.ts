@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminAction } from "@/lib/auth";
+import { requirePartnerTierSession } from "@/lib/auth";
 import {
   CANDIDATE_STATUSES,
   deleteCandidate,
@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 
 // Full update (edit modal).
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
 
@@ -48,7 +48,7 @@ const patchSchema = z.object({
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
 
@@ -66,7 +66,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminAction("candidates", "edit");
+  const session = await requirePartnerTierSession();
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
   try {

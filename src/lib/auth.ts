@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "./env";
 import { findActiveMemberByEmail, getRolePermissions, type MemberRecord } from "./airtable";
-import { isAdmin, isAdminRoleName, type SessionPayload } from "./session";
+import { canAccessPartnerTier, isAdmin, isAdminRoleName, type SessionPayload } from "./session";
 import { ADMIN_PAGES, can, type AdminAction } from "./permissions";
 
 const SESSION_COOKIE = "htp42_session";
@@ -112,6 +112,19 @@ export async function requireAdminSession(): Promise<SessionPayload | null> {
   const member = await findActiveMemberByEmail(session.email);
   if (!member) return null;
   if (!isAdminRoleName(member.role)) return null;
+  return { ...session, role: member.role };
+}
+
+// Partner-tier gate for the Partner workspace's data routes (candidates,
+// opportunities). Returns the session if the caller is Admin or Partner — with
+// a live Airtable re-check so a demoted user loses access before their cookie
+// expires — else null. Admins qualify (they're partner-tier too).
+export async function requirePartnerTierSession(): Promise<SessionPayload | null> {
+  const session = await getSession();
+  if (!session) return null;
+  if (!canAccessPartnerTier(session.role)) return null;
+  const member = await findActiveMemberByEmail(session.email);
+  if (!member || !canAccessPartnerTier(member.role)) return null;
   return { ...session, role: member.role };
 }
 

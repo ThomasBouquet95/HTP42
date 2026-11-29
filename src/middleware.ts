@@ -7,6 +7,17 @@ const ADMIN_PATH_PREFIXES = ["/admin", "/api/admin"];
 // Partner-tier areas: the Partner page, Tasks and Profile (+ their APIs). Open
 // to Admin and Partner; Members (Home + Projects only) are kept out.
 const PARTNER_PATH_PREFIXES = ["/partner", "/tasks", "/profile", "/api/tasks", "/api/profile"];
+// Admin API subtrees the Partner workspace needs (candidates + opportunities
+// editing). Partner-tier is allowed through to these; the routes themselves
+// re-gate with requirePartnerTierSession. Everything else under /api/admin
+// stays admin-only.
+const PARTNER_ADMIN_API_PREFIXES = [
+  "/api/admin/candidates",
+  "/api/admin/opportunities",
+  // Read-only code generators the onboard / convert flows call.
+  "/api/admin/members/suggest-code",
+  "/api/admin/projects/next-code",
+];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -62,7 +73,12 @@ export async function middleware(req: NextRequest) {
     return rejectApiOrRedirectLogin(req);
   }
 
-  if (isAdminPath(pathname) && !isAdminRoleName(role)) {
+  // Partner workspace data APIs (candidates/opportunities): let the partner tier
+  // through the admin gate; the route re-verifies with requirePartnerTierSession.
+  const partnerAdminApi =
+    matchesPrefix(pathname, PARTNER_ADMIN_API_PREFIXES) && canAccessPartnerTier(role);
+
+  if (isAdminPath(pathname) && !isAdminRoleName(role) && !partnerAdminApi) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
