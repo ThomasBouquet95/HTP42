@@ -289,7 +289,7 @@ export function SummaryClient({
   return (
     <div className="space-y-3">
       <div className="bg-white rounded-lg border border-slate-200 p-3">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <Select
             label="Status"
             value={filters.status}

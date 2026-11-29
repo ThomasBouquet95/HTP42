@@ -40,7 +40,7 @@ export function InvoicesTabsClient({
       <div
         role="tablist"
         aria-label="Invoice type"
-        className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
+        className="no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-slate-100 p-0.5"
       >
         <TabButton active={tab === "member"} onClick={() => setTab("member")}>
           Member invoices
@@ -92,7 +92,7 @@ function TabButton({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
         active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
       }`}
     >

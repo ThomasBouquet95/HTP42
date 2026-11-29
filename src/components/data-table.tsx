@@ -11,13 +11,17 @@ export function DataTable({
   className = "",
 }: {
   children: ReactNode;
-  // Below this width the table scrolls horizontally inside its frame.
+  // From tablet width up, the table scrolls inside its frame below this width.
+  // On phones there is no minimum: callers hide secondary columns instead.
   minWidth?: number;
   className?: string;
 }) {
   return (
     <div className={`overflow-x-auto rounded-lg border border-slate-200 bg-white ${className}`}>
-      <table className="w-full border-separate border-spacing-0 text-xs" style={{ minWidth }}>
+      <table
+        className="w-full border-separate border-spacing-0 text-xs sm:min-w-[var(--dt-min)]"
+        style={{ ["--dt-min" as string]: `${minWidth}px` }}
+      >
         {children}
       </table>
     </div>

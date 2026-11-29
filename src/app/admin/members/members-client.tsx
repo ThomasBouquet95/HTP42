@@ -667,9 +667,9 @@ export function MembersAdminClient({
             <tr>
               <Th>Member</Th>
               <Th className="hidden xl:table-cell">Role</Th>
-              <Th>Level</Th>
-              <Th>Status</Th>
-              <Th>Availability</Th>
+              <Th className="hidden md:table-cell">Level</Th>
+              <Th className="hidden sm:table-cell">Status</Th>
+              <Th className="hidden md:table-cell">Availability</Th>
               <Th className="hidden xl:table-cell">Country</Th>
               <Th className="hidden xl:table-cell">Staffing</Th>
               <Th align="right">
@@ -690,7 +690,7 @@ export function MembersAdminClient({
                 {/* Click anywhere on the row for the quick view; the name
                     opens the full profile. */}
                 <Tr onClick={() => toggleRow(m.id)} active={open}>
-                  <Td>
+                  <Td className="max-sm:w-full max-sm:max-w-0">
                     <span className="flex items-center gap-2">
                       <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
                         <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -714,9 +714,9 @@ export function MembersAdminClient({
                     </span>
                   </Td>
                   <Td className="hidden whitespace-nowrap xl:table-cell">{m.role || "—"}</Td>
-                  <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
-                  <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
-                  <Td>
+                  <Td className="hidden md:table-cell"><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
+                  <Td className="hidden sm:table-cell">{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
+                  <Td className="hidden md:table-cell">
                     <span className="flex flex-wrap items-center gap-1.5">
                       {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : <span className="text-slate-400">—</span>}
                       {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}

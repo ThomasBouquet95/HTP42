@@ -117,9 +117,9 @@ export function PartnerMembers({
             <tr>
               <Th>Member</Th>
               <Th className="hidden xl:table-cell">Role</Th>
-              <Th>Level</Th>
+              <Th className="hidden md:table-cell">Level</Th>
               <Th>Status</Th>
-              <Th>Availability</Th>
+              <Th className="hidden md:table-cell">Availability</Th>
               <Th className="hidden xl:table-cell">Country</Th>
               <Th className="hidden xl:table-cell">Projects</Th>
             </tr>
@@ -131,7 +131,7 @@ export function PartnerMembers({
               return (
                 <Fragment key={m.id}>
                   <Tr onClick={() => toggle(m.id)} active={open}>
-                    <Td>
+                    <Td className="max-sm:w-full max-sm:max-w-0">
                       <span className="flex items-center gap-2">
                         <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
                           <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -150,9 +150,9 @@ export function PartnerMembers({
                       </span>
                     </Td>
                     <Td className="hidden whitespace-nowrap xl:table-cell">{m.role || "—"}</Td>
-                    <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
+                    <Td className="hidden md:table-cell"><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
                     <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
-                    <Td>
+                    <Td className="hidden md:table-cell">
                       <span className="flex flex-wrap items-center gap-1.5">
                         {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : <span className="text-slate-400">—</span>}
                         {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}
@@ -177,6 +177,14 @@ export function PartnerMembers({
                       <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 p-0">
                         <div className="w-0 min-w-full px-4 py-3">
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+                          {/* Columns hidden on smaller screens are repeated here. */}
+                          <Field label="Level" className="md:hidden"><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Field>
+                          <Field label="Availability" className="md:hidden">
+                            {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : "—"}
+                            {m.availability ? <span className="ml-1.5 text-slate-500">{m.availability}</span> : null}
+                          </Field>
+                          <Field label="Role" className="xl:hidden">{m.role || "—"}</Field>
+                          <Field label="Country" className="xl:hidden">{m.country || "—"}</Field>
                           <Field label="Email" blur>{m.email || "—"}</Field>
                           <Field label="Phone" blur>{m.phone || "—"}</Field>
                           <Field label="Legal entity" blur>{m.legalEntity || "—"}</Field>

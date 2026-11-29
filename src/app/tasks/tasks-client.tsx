@@ -359,7 +359,7 @@ export function TasksClient({
       </div>
 
       <div className="bg-white rounded-lg border border-slate-200 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
           <Select
             label="Status"
             value={filters.status}
@@ -405,7 +405,7 @@ export function TasksClient({
                 })),
             ]}
           />
-          <label className="block lg:col-span-2">
+          <label className="col-span-2 block">
             <span className="text-[11px] uppercase tracking-wide font-medium text-slate-500">
               Search
             </span>

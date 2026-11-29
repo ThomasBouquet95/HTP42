@@ -1101,11 +1101,11 @@ function OverviewView({
   return (
     <div className="space-y-6">
       {/* Clients: each row should have an NDA + an MSA. */}
-      <section className="bg-white rounded-lg border border-slate-200">
+      <section className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
         <div className="border-b border-slate-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
           Clients <span className="font-normal text-slate-400">· NDA + MSA</span>
         </div>
-        <table className="w-full table-fixed text-xs">
+        <table className="w-full min-w-[34rem] table-fixed text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="text-left px-2 py-1.5 font-medium w-1/2">Client</th>
@@ -1150,11 +1150,11 @@ function OverviewView({
       </section>
 
       {/* Network Members: each row should have an MSA. */}
-      <section className="bg-white rounded-lg border border-slate-200">
+      <section className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
         <div className="border-b border-slate-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
           Network members <span className="font-normal text-slate-400">· MSA</span>
         </div>
-        <table className="w-full table-fixed text-xs">
+        <table className="w-full min-w-[34rem] table-fixed text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="text-left px-2 py-1.5 font-medium w-2/3">Member</th>
@@ -1195,11 +1195,11 @@ function OverviewView({
 
       {/* Projects: each row needs a Client-side SOW (HTP42 with the
           client) AND a Network-side SOW for every staffed member. */}
-      <section className="bg-white rounded-lg border border-slate-200">
+      <section className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
         <div className="border-b border-slate-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
           Projects <span className="font-normal text-slate-400">· Client SOW + Member SOW(s)</span>
         </div>
-        <table className="w-full table-fixed text-xs">
+        <table className="w-full min-w-[34rem] table-fixed text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="text-left px-2 py-1.5 font-medium w-2/5">Project</th>

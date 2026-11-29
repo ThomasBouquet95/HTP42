@@ -89,13 +89,13 @@ export function PartnerProjects({
         <DataTable minWidth={560}>
           <thead>
             <tr>
-              <Th>Code</Th>
+              <Th className="hidden sm:table-cell">Code</Th>
               <Th>Project</Th>
-              <Th>Client</Th>
+              <Th className="hidden md:table-cell">Client</Th>
               <Th className="hidden xl:table-cell">Type</Th>
               <Th>Status</Th>
               <Th className="hidden xl:table-cell">Dates</Th>
-              <Th align="right">Contract</Th>
+              <Th align="right" className="hidden md:table-cell">Contract</Th>
             </tr>
           </thead>
           <tbody>
@@ -104,7 +104,7 @@ export function PartnerProjects({
               return (
                 <Fragment key={p.id}>
                   <Tr onClick={() => toggle(p.id)} active={open}>
-                    <Td className="whitespace-nowrap">
+                    <Td className="hidden whitespace-nowrap sm:table-cell">
                       <span className="flex items-center gap-2">
                         <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
                           <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -112,24 +112,31 @@ export function PartnerProjects({
                         <span className="font-mono text-xs text-slate-600">{p.projectCode}</span>
                       </span>
                     </Td>
-                    <Td><span className="font-medium text-slate-900">{p.projectName || "—"}</span></Td>
-                    <Td className="whitespace-nowrap">{clientOf(p)}</Td>
+                    <Td className="max-sm:w-full max-sm:max-w-0">
+                      <span className="block truncate font-medium text-slate-900">{p.projectName || "—"}</span>
+                      <span className="block font-mono text-[11px] text-slate-500 sm:hidden">{p.projectCode}</span>
+                    </Td>
+                    <Td className="hidden whitespace-nowrap md:table-cell">{clientOf(p)}</Td>
                     <Td className="hidden whitespace-nowrap xl:table-cell">{p.type || "—"}</Td>
                     <Td>
                       {p.status ? (
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[p.status] ?? "bg-slate-100 text-slate-600"}`}>{p.status}</span>
+                        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[p.status] ?? "bg-slate-100 text-slate-600"}`}>{p.status}</span>
                       ) : (
                         "—"
                       )}
                     </Td>
                     <Td className="hidden whitespace-nowrap tabular-nums text-slate-600 xl:table-cell">{dateRange(p.startDate, p.endDate)}</Td>
-                    <Td align="right" className="whitespace-nowrap tabular-nums">{money(p.totalAmount, p.currency)}</Td>
+                    <Td align="right" className="hidden whitespace-nowrap tabular-nums md:table-cell">{money(p.totalAmount, p.currency)}</Td>
                   </Tr>
                   {open ? (
                     <tr>
                       <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 p-0">
                         <div className="w-0 min-w-full px-4 py-3">
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+                          <Field label="Client" className="md:hidden">{clientOf(p)}</Field>
+                          <Field label="Contract" className="md:hidden">{money(p.totalAmount, p.currency)}</Field>
+                          <Field label="Type" className="xl:hidden">{p.type || "—"}</Field>
+                          <Field label="Dates" className="xl:hidden">{dateRange(p.startDate, p.endDate)}</Field>
                           <Field label="Leads">{p.projectLeaderCodes.length ? p.projectLeaderCodes.join(", ") : "—"}</Field>
                           <Field label="Purchase order">{p.purchaseOrder || "—"}</Field>
                         </dl>
@@ -150,9 +157,9 @@ export function PartnerProjects({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className="text-slate-700">{children}</dd>
     </div>
