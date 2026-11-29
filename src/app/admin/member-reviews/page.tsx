@@ -26,7 +26,7 @@ export default async function AdminMemberReviewsPage({
     byCode.set(m.memberCode, {
       code: m.memberCode,
       name: m.fullName || m.memberCode,
-      photo: m.photo?.url ?? null,
+      photo: m.photo?.thumbUrl ?? m.photo?.url ?? null,
       reviews: [],
     });
   }

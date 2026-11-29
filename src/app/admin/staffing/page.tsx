@@ -85,7 +85,7 @@ export default async function AdminStaffingPage() {
             country: m.country,
             phone: m.phone,
             legalEntity: m.legalEntity,
-            photoUrl: m.photo?.url ?? null,
+            photoUrl: m.photo?.thumbUrl ?? m.photo?.url ?? null,
             dailyRate: m.dailyRate,
             currency: m.currency,
           }))}

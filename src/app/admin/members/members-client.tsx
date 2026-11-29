@@ -697,7 +697,7 @@ export function MembersAdminClient({
                       </svg>
                       <PersonCell
                         name={m.fullName || m.memberCode}
-                        photoUrl={m.photo?.url}
+                        photoUrl={m.photo?.thumbUrl ?? m.photo?.url}
                         blur
                         secondary={
                           <>

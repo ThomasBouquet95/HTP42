@@ -162,3 +162,11 @@ html[data-demo="on"] .demo-blur:focus-within {
 .htp-note-editor u {
   text-decoration: underline;
 }
+
+/* Page content eases in on navigation so route changes feel continuous rather
+   than snapping. Opacity only (no movement), and off for reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  main {
+    animation: htp-fade-in 160ms ease-out;
+  }
+}

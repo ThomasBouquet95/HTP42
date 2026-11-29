@@ -62,7 +62,7 @@ export default async function AdminTimesheetsPage({
     fullName: m.fullName,
     email: m.email,
     personalEmail: m.personalEmail,
-    photoUrl: m.photo?.url ?? null,
+    photoUrl: m.photo?.thumbUrl ?? m.photo?.url ?? null,
   }));
   const scopeCodes = scopeCodesArr ? new Set(scopeCodesArr) : null;
   const timesheets = scopeCodes

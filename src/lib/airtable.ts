@@ -729,6 +729,9 @@ export const PAYMENT_STATUSES: PaymentStatus[] = [
 export type AttachmentRef = {
   id: string;
   url: string;
+  // Airtable's pre-scaled preview for images (about 512px). Use it for avatars
+  // and thumbnails so lists don't download full-size originals.
+  thumbUrl?: string;
   filename: string;
   size: number;
   type: string;
@@ -1039,11 +1042,20 @@ function dayOnly(v: unknown): string | null {
 function firstAttachment(r: AirtableRecord<FieldSet>, field: string): AttachmentRef | null {
   const v = r.get(field);
   if (!Array.isArray(v) || v.length === 0) return null;
-  const a = v[0] as { id?: string; url?: string; filename?: string; size?: number; type?: string };
+  const a = v[0] as {
+    id?: string;
+    url?: string;
+    filename?: string;
+    size?: number;
+    type?: string;
+    thumbnails?: { large?: { url?: string } };
+  };
   if (!a || typeof a.url !== "string") return null;
+  const thumb = a.thumbnails?.large?.url;
   return {
     id: typeof a.id === "string" ? a.id : "",
     url: a.url,
+    ...(typeof thumb === "string" ? { thumbUrl: thumb } : {}),
     filename: typeof a.filename === "string" ? a.filename : "",
     size: typeof a.size === "number" ? a.size : 0,
     type: typeof a.type === "string" ? a.type : "",
@@ -1089,7 +1101,11 @@ function memberFromRecord(r: AirtableRecord<FieldSet>): MemberRecord {
   };
 }
 
-export async function findActiveMemberByEmail(email: string): Promise<MemberRecord | null> {
+// cache(): the layout, the page gate and the sidebar all ask for the signed-in
+// member during one request; they now share a single Airtable read.
+export const findActiveMemberByEmail = cache(async function findActiveMemberByEmail(
+  email: string,
+): Promise<MemberRecord | null> {
   const normalized = email.trim().toLowerCase();
   const records = await base(TABLES.networkMembers)
     .select({
@@ -1102,16 +1118,18 @@ export async function findActiveMemberByEmail(email: string): Promise<MemberReco
   const status = str(r, FIELDS.networkMembers.status) as MemberStatus;
   if (status !== "Active" && status !== "Partially Active") return null;
   return memberFromRecord(r);
-}
+});
 
-export async function getMemberById(recordId: string): Promise<MemberRecord | null> {
+export const getMemberById = cache(async function getMemberById(
+  recordId: string,
+): Promise<MemberRecord | null> {
   try {
     const r = await base(TABLES.networkMembers).find(recordId);
     return memberFromRecord(r);
   } catch {
     return null;
   }
-}
+});
 
 export type MemberProfileUpdate = {
   fullName?: string;

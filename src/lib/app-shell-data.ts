@@ -1,4 +1,4 @@
-import { getMemberById } from "./airtable";
+import { findActiveMemberByEmail } from "./airtable";
 import { canAccessAdminPanel } from "./auth";
 import type { SessionPayload } from "./session";
 import { getAdminNavCategories, type SidebarNavCategory } from "./sidebar-nav";
@@ -14,12 +14,13 @@ export type AppShellData = {
 // permission-filtered admin nav.
 export async function appShellData(session: SessionPayload): Promise<AppShellData> {
   const [member, canAccessAdmin] = await Promise.all([
-    getMemberById(session.sub),
+    // Same cached lookup the page gates use, so the sidebar adds no extra read.
+    findActiveMemberByEmail(session.email),
     canAccessAdminPanel(session),
   ]);
   const adminCategories = canAccessAdmin ? await getAdminNavCategories(session) : [];
   return {
-    photoUrl: member?.photo?.url ?? session.photoUrl ?? null,
+    photoUrl: member?.photo?.thumbUrl ?? member?.photo?.url ?? session.photoUrl ?? null,
     canAccessAdmin,
     adminCategories,
   };

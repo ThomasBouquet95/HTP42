@@ -8,7 +8,7 @@ import {
   listAllStaffings,
   listProjects,
   listSurveys,
-  countLegacyMemberRoles,
+  intendedTriadRole,
   CURRENCIES,
   MEMBER_ROLES,
   MEMBER_STATUSES,
@@ -23,14 +23,17 @@ export default async function AdminMembersPage() {
   const access = await requireAdminPage("members");
   if (!access) redirect("/admin");
 
-  const [members, legacyRoleCount, staffings, invoices, projects, surveys] = await Promise.all([
+  const [members, staffings, invoices, projects, surveys] = await Promise.all([
     listAllMembers(),
-    countLegacyMemberRoles(),
     listAllStaffings(),
     listAllInvoices(),
     listProjects(),
     listSurveys(),
   ]);
+
+  // Members whose role is not yet on the Admin / Partner / Member model —
+  // counted from the list above rather than a second full-table read.
+  const legacyRoleCount = members.filter((m) => m.role !== intendedTriadRole(m.memberCode)).length;
 
   // Per-member billed totals (EUR), reusing the dashboard's invoice→EUR
   // conversion (project FX, fallback 1.0). "Billed" = every live invoice

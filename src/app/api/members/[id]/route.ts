@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       phone: m.phone,
       legalEntity: m.legalEntity,
       introduction: m.introduction,
-      photoUrl: m.photo?.url ?? null,
+      photoUrl: m.photo?.thumbUrl ?? m.photo?.url ?? null,
       cv: m.cv ? { url: m.cv.url, filename: m.cv.filename } : null,
     },
   });

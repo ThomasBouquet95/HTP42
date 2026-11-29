@@ -54,7 +54,7 @@ export default async function TasksPage() {
           id: m.id,
           code: m.memberCode,
           name: m.fullName,
-          photoUrl: m.photo?.url ?? null,
+          photoUrl: m.photo?.thumbUrl ?? m.photo?.url ?? null,
         }))}
         currentMemberId={session.sub}
         isAdmin={admin}
