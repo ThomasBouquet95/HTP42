@@ -1,7 +1,7 @@
 import { getMemberById } from "./airtable";
 import { canAccessAdminPanel } from "./auth";
 import type { SessionPayload } from "./session";
-import { getAdminNavCategories, type SidebarNavCategory } from "@/components/admin-tabs";
+import { getAdminNavCategories, type SidebarNavCategory } from "./sidebar-nav";
 
 export type AppShellData = {
   photoUrl: string | null;

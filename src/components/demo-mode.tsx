@@ -28,7 +28,7 @@ function applyToRoot(on: boolean) {
   else html.removeAttribute(ROOT_ATTR);
 }
 
-export function DemoModeToggle() {
+export function DemoModeToggle({ variant = "pill" }: { variant?: "pill" | "menu" } = {}) {
   // Initial state pulled lazily from localStorage; we re-apply on every
   // mount in case the page hard-loaded with stale DOM state.
   const [on, setOn] = useState<boolean>(false);
@@ -63,11 +63,15 @@ export function DemoModeToggle() {
           ? "Demo mode is ON. Sensitive cells are blurred. Click to turn off."
           : "Demo mode hides sensitive values (amounts, clients, IBANs) so this view is safe to screen-share."
       }
-      className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-        on
-          ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
-      }`}
+      className={
+        variant === "menu"
+          ? "flex w-full flex-row-reverse items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
+          : `inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              on
+                ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+            }`
+      }
     >
       <span
         className={`relative inline-block h-3 w-6 rounded-full transition-colors ${

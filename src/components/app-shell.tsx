@@ -1,31 +1,47 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { isAdmin, isPartnerRoleName, type SessionPayload } from "@/lib/session";
-import type { SidebarNavCategory } from "@/components/admin-tabs";
+import type { SidebarNavCategory } from "@/lib/sidebar-nav";
 import { Heartbeat } from "@/components/heartbeat";
 import { ReportIssueButton } from "@/components/report-issue-button";
 import { DemoModeToggle } from "@/components/demo-mode";
 
+// The app frame: a left sidebar (desktop rail, mobile drawer) that carries all
+// navigation, a ⌘K quick-jump, and the account menu. Pages render to its right
+// at full width.
+
 type NavItem = { href: string; label: string; match: (p: string) => boolean; icon: React.ReactNode };
 
+const under = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
+
 const BASE_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Home", match: (p) => p === "/dashboard" || p.startsWith("/dashboard/"), icon: <HomeIcon /> },
+  { href: "/dashboard", label: "Home", match: under("/dashboard"), icon: <HomeIcon /> },
   {
     href: "/timesheets/projects",
     label: "Projects",
-    match: (p) => p.startsWith("/timesheets") || p === "/summary" || p.startsWith("/summary/"),
+    match: (p) => under("/timesheets")(p) || under("/summary")(p),
     icon: <FolderIcon />,
   },
 ];
 const PARTNER_NAV: NavItem[] = [
-  { href: "/partner", label: "Partner", match: (p) => p === "/partner" || p.startsWith("/partner/"), icon: <HandshakeIcon /> },
-  { href: "/tasks", label: "Tasks", match: (p) => p === "/tasks" || p.startsWith("/tasks/"), icon: <TasksIcon /> },
-  { href: "/profile", label: "Profile", match: (p) => p === "/profile" || p.startsWith("/profile/"), icon: <UserIcon /> },
+  { href: "/partner", label: "Partner", match: under("/partner"), icon: <HandshakeIcon /> },
+  { href: "/tasks", label: "Tasks", match: under("/tasks"), icon: <TasksIcon /> },
+  { href: "/profile", label: "Profile", match: under("/profile"), icon: <UserIcon /> },
 ];
+
+const SECTION_ICONS: Record<string, React.ReactNode> = {
+  people: <PeopleIcon />,
+  delivery: <BriefcaseIcon />,
+  finance: <ChartIcon />,
+  legal: <ScaleIcon />,
+  settings: <GearIcon />,
+};
+
+const COLLAPSE_KEY = "htp42-sidebar-sections";
 
 export function AppShell({
   session,
@@ -42,38 +58,61 @@ export function AppShell({
 }) {
   const pathname = usePathname() ?? "";
   const [drawer, setDrawer] = useState(false);
-  // Close the mobile drawer whenever navigation happens.
+  const [palette, setPalette] = useState(false);
+
   useEffect(() => setDrawer(false), [pathname]);
+  // ⌘K / Ctrl+K opens the quick-jump from anywhere; Esc closes overlays.
   useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((v) => !v);
+      } else if (e.key === "Escape") {
+        setDrawer(false);
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [drawer]);
+  }, []);
 
   const admin = canAccessAdmin || isAdmin(session);
   const partnerTier = admin || isPartnerRoleName(session.role);
   const mainItems = useMemo(() => [...BASE_NAV, ...(partnerTier ? PARTNER_NAV : [])], [partnerTier]);
+  const sections = admin ? adminCategories : [];
+
+  // Everything reachable, flattened for the quick-jump.
+  const destinations = useMemo(
+    () => [
+      ...mainItems.map((i) => ({ href: i.href, label: i.label, group: "Workspace" })),
+      ...sections.flatMap((s) => s.pages.map((p) => ({ href: p.href, label: p.label, group: s.label }))),
+    ],
+    [mainItems, sections],
+  );
+
+  const sidebar = (
+    <Sidebar
+      session={session}
+      photoUrl={photoUrl}
+      admin={admin}
+      partnerTier={partnerTier}
+      mainItems={mainItems}
+      sections={sections}
+      pathname={pathname}
+      onSearch={() => setPalette(true)}
+    />
+  );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-white">
       <Heartbeat />
 
-      {/* Desktop rail */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white sm:flex">
-        <SidebarInner
-          session={session}
-          photoUrl={photoUrl}
-          admin={admin}
-          mainItems={mainItems}
-          adminCategories={adminCategories}
-          pathname={pathname}
-        />
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-slate-200 bg-slate-50/70 sm:flex">
+        {sidebar}
       </aside>
 
-      {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile top bar */}
+      {/* Main column. A plain block (not a flex column) so each page's
+          `max-w-* mx-auto` container fills the width instead of shrink-wrapping. */}
+      <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/90 px-3 py-2 backdrop-blur sm:hidden">
           <button
             type="button"
@@ -85,155 +124,319 @@ export function AppShell({
               <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
             </svg>
           </button>
-          <Image src="/htp42-mark.png" alt="HTP42" width={580} height={326} className="h-6 w-auto" priority />
+          <Link href="/dashboard" aria-label="HTP42 home">
+            <Image src="/htp42-mark.png" alt="HTP42" width={580} height={326} className="h-5 w-auto" priority />
+          </Link>
           <span className="flex-1" />
-          <Avatar photoUrl={photoUrl} session={session} />
+          <button
+            type="button"
+            onClick={() => setPalette(true)}
+            aria-label="Search"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+          >
+            <SearchIcon />
+          </button>
         </header>
-
         {children}
       </div>
 
-      {/* Mobile drawer */}
       {drawer ? (
         <div className="fixed inset-0 z-50 sm:hidden">
           <div className="htp-backdrop-in absolute inset-0 bg-slate-900/40" onClick={() => setDrawer(false)} />
-          <aside className="htp-panel-in absolute inset-y-0 left-0 flex w-[17rem] max-w-[82%] flex-col border-r border-slate-200 bg-white shadow-xl">
-            <SidebarInner
-              session={session}
-              photoUrl={photoUrl}
-              admin={admin}
-              mainItems={mainItems}
-              adminCategories={adminCategories}
-              pathname={pathname}
-            />
+          <aside className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[84%] flex-col border-r border-slate-200 bg-slate-50 shadow-xl">
+            {sidebar}
           </aside>
         </div>
       ) : null}
+
+      {palette ? <CommandPalette destinations={destinations} onClose={() => setPalette(false)} /> : null}
     </div>
   );
 }
 
-function SidebarInner({
+function Sidebar({
   session,
   photoUrl,
   admin,
+  partnerTier,
   mainItems,
-  adminCategories,
+  sections,
   pathname,
+  onSearch,
 }: {
   session: SessionPayload;
   photoUrl?: string | null;
   admin: boolean;
+  partnerTier: boolean;
   mainItems: NavItem[];
-  adminCategories: SidebarNavCategory[];
+  sections: SidebarNavCategory[];
   pathname: string;
+  onSearch: () => void;
 }) {
-  const roleLabel = session.role || "Member";
+  // Which admin sections are open. Persisted per browser; a section that owns
+  // the current page is always shown open.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(COLLAPSE_KEY);
+      if (raw) setOpenMap(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      // ignore — defaults apply
+    }
+  }, []);
+  const toggle = useCallback((key: string, next: boolean) => {
+    setOpenMap((prev) => {
+      const map = { ...prev, [key]: next };
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, JSON.stringify(map));
+      } catch {
+        // ignore
+      }
+      return map;
+    });
+  }, []);
+
   return (
     <>
-      {/* Brand */}
-      <div className="flex items-center gap-2 px-3.5 py-3.5">
-        <Link href="/dashboard" aria-label="HTP42 home" className="flex items-center">
-          <Image src="/htp42-mark.png" alt="HTP42" width={580} height={326} className="h-6 w-auto" priority />
+      <div className="flex items-center px-4 pb-2 pt-4">
+        <Link href="/dashboard" aria-label="HTP42 home" className="flex items-center gap-2">
+          <Image src="/htp42-mark.png" alt="" width={580} height={326} className="h-5 w-auto" priority />
+          <span className="text-[13px] font-semibold tracking-tight text-slate-900">HTP42</span>
         </Link>
       </div>
 
-      {/* Nav (scrolls) */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-2">
-        <div className="flex flex-col gap-0.5">
+      <div className="px-2.5 pb-2">
+        <button
+          type="button"
+          onClick={onSearch}
+          className="flex w-full items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left text-[13px] text-slate-400 shadow-[0_1px_0_rgba(15,23,42,0.02)] transition-colors hover:border-slate-300 hover:text-slate-600"
+        >
+          <SearchIcon />
+          <span className="flex-1">Jump to…</span>
+          <kbd className="rounded border border-slate-200 bg-slate-50 px-1 text-[10px] font-medium text-slate-400">⌘K</kbd>
+        </button>
+      </div>
+
+      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-2.5 pb-3">
+        <div className="flex flex-col gap-px">
           {mainItems.map((item) => (
-            <NavLink key={item.href} href={item.href} label={item.label} icon={item.icon} active={item.match(pathname)} />
+            <NavRow key={item.href} href={item.href} icon={item.icon} active={item.match(pathname)}>
+              {item.label}
+            </NavRow>
           ))}
         </div>
 
-        {admin && adminCategories.length > 0 ? (
-          <div className="mt-4 flex flex-col gap-0.5">
-            {adminCategories.map((cat) => (
-              <AdminGroup key={cat.key} cat={cat} pathname={pathname} />
-            ))}
-          </div>
+        {sections.length > 0 ? (
+          <>
+            <div className="mb-1 mt-5 px-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+              Admin
+            </div>
+            <div className="flex flex-col gap-px">
+              {sections.map((s) => {
+                const hasActive = s.pages.some((p) => under(p.href)(pathname));
+                const open = hasActive || (openMap[s.key] ?? !s.quiet);
+                return (
+                  <div key={s.key}>
+                    <button
+                      type="button"
+                      onClick={() => toggle(s.key, !open)}
+                      aria-expanded={open}
+                      className="group flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-left text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/50"
+                    >
+                      <span className="text-slate-400 group-hover:text-slate-600 [&>svg]:h-[15px] [&>svg]:w-[15px]">
+                        {SECTION_ICONS[s.key]}
+                      </span>
+                      <span className="flex-1 truncate">{s.label}</span>
+                      <svg viewBox="0 0 16 16" width="10" height="10" className={`text-slate-400 transition-transform ${open ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                        <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    {open ? (
+                      <div className="mb-1 ml-[15px] flex flex-col gap-px border-l border-slate-200 pl-[9px]">
+                        {s.pages.map((p) => {
+                          const active = under(p.href)(pathname);
+                          return (
+                            <Link
+                              key={p.key}
+                              href={p.href}
+                              aria-current={active ? "page" : undefined}
+                              className={`rounded-md px-2 py-[5px] text-[13px] transition-colors ${
+                                active
+                                  ? "bg-white font-medium text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
+                                  : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
+                              }`}
+                            >
+                              {p.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </>
         ) : null}
       </nav>
 
-      {/* Footer */}
-      <div className="border-t border-slate-200 p-2">
-        {admin ? (
-          <div className="mb-1.5 flex items-center gap-1.5 px-1">
-            <ReportIssueButton />
-            <DemoModeToggle />
-          </div>
-        ) : null}
-        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50">
-          <Avatar photoUrl={photoUrl} session={session} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-semibold text-slate-800">{session.fullName || session.email}</div>
-            <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-              <span className="font-mono">{session.memberCode}</span>
-              <span className="rounded bg-slate-100 px-1 py-px font-medium text-slate-500">{roleLabel}</span>
-            </div>
-          </div>
-          <form action="/api/auth/signout" method="post">
-            <button type="submit" title="Sign out" aria-label="Sign out" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </form>
-        </div>
-      </div>
+      <AccountMenu session={session} photoUrl={photoUrl} admin={admin} partnerTier={partnerTier} />
     </>
   );
 }
 
-function NavLink({ href, label, icon, active }: { href: string; label: string; icon: React.ReactNode; active: boolean }) {
+function NavRow({ href, icon, active, children }: { href: string; icon: React.ReactNode; active: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
-        active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+      className={`group flex items-center gap-2 rounded-md px-2 py-[5px] text-[13px] font-medium transition-colors ${
+        active
+          ? "bg-white text-slate-900 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]"
+          : "text-slate-700 hover:bg-slate-200/50"
       }`}
     >
-      <span className={`[&>svg]:h-[15px] [&>svg]:w-[15px] ${active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"}`}>{icon}</span>
-      {label}
+      <span className={`[&>svg]:h-[15px] [&>svg]:w-[15px] ${active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"}`}>
+        {icon}
+      </span>
+      {children}
     </Link>
   );
 }
 
-function AdminGroup({ cat, pathname }: { cat: SidebarNavCategory; pathname: string }) {
-  // Sections are open by default (everything visible), collapsible to tidy up.
-  const [open, setOpen] = useState(true);
+// Account row pinned to the bottom; opens a small menu (profile, admin tools,
+// sign out) so the footer stays one quiet line.
+function AccountMenu({ session, photoUrl, admin, partnerTier }: { session: SessionPayload; photoUrl?: string | null; admin: boolean; partnerTier: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
   return (
-    <div>
+    <div ref={ref} className="relative border-t border-slate-200 p-2">
+      {open ? (
+        <div className="htp-panel-in absolute bottom-full left-2 right-2 z-40 mb-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+          {partnerTier ? (
+            <Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100">
+              <span className="text-slate-400 [&>svg]:h-3.5 [&>svg]:w-3.5"><UserIcon /></span>
+              My profile
+            </Link>
+          ) : null}
+          {admin ? (
+            <>
+              <ReportIssueButton variant="menu" />
+              <DemoModeToggle variant="menu" />
+            </>
+          ) : null}
+          <div className="my-1 border-t border-slate-100" />
+          <form action="/api/auth/signout" method="post">
+            <button type="submit" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="text-slate-400" aria-hidden>
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Sign out
+            </button>
+          </form>
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 transition-colors hover:text-slate-600"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-slate-200/50"
       >
-        <svg viewBox="0 0 16 16" width="9" height="9" className={`transition-transform ${open ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-          <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+        <Avatar photoUrl={photoUrl} session={session} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium text-slate-900">{session.fullName || session.email}</span>
+          <span className="block truncate text-[11px] text-slate-500">{session.role || "Member"}</span>
+        </span>
+        <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+          <path d="M5 6l3-3 3 3M5 10l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        {cat.label}
       </button>
-      {open ? (
-        <div className="flex flex-col gap-0.5 pb-1">
-          {cat.pages.map((p) => {
-            const active = pathname === p.href || pathname.startsWith(`${p.href}/`);
-            return (
-              <Link
-                key={p.key}
-                href={p.href}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-md py-1.5 pl-7 pr-2.5 text-[13px] transition-colors ${
-                  active ? "bg-brand-50 font-medium text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {p.label}
-              </Link>
-            );
-          })}
+    </div>
+  );
+}
+
+type Destination = { href: string; label: string; group: string };
+
+// ⌘K quick-jump: type to filter every page you can reach, ↑↓ + Enter to go.
+function CommandPalette({ destinations, onClose }: { destinations: Destination[]; onClose: () => void }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [index, setIndex] = useState(0);
+  const results = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return destinations;
+    return destinations.filter((d) => `${d.label} ${d.group}`.toLowerCase().includes(needle));
+  }, [q, destinations]);
+  useEffect(() => setIndex(0), [q]);
+
+  function go(d: Destination | undefined) {
+    if (!d) return;
+    onClose();
+    router.push(d.href);
+  }
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setIndex((i) => Math.min(i + 1, results.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      go(results[index]);
+    } else if (e.key === "Escape") {
+      onClose();
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[14vh]">
+      <div className="htp-backdrop-in absolute inset-0 bg-slate-900/30" onClick={onClose} />
+      <div role="dialog" aria-label="Jump to a page" className="htp-panel-in relative w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-3">
+          <span className="text-slate-400"><SearchIcon /></span>
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={onKey}
+            placeholder="Jump to a page…"
+            className="w-full border-0 bg-transparent py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0"
+          />
+          <kbd className="rounded border border-slate-200 px-1 text-[10px] text-slate-400">esc</kbd>
         </div>
-      ) : null}
+        <ul className="max-h-72 overflow-y-auto p-1">
+          {results.length === 0 ? (
+            <li className="px-3 py-6 text-center text-xs text-slate-400">No page matches “{q}”.</li>
+          ) : (
+            results.map((d, i) => (
+              <li key={d.href}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setIndex(i)}
+                  onClick={() => go(d)}
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] ${
+                    i === index ? "bg-slate-100 text-slate-900" : "text-slate-700"
+                  }`}
+                >
+                  <span>{d.label}</span>
+                  <span className="text-[11px] text-slate-400">{d.group}</span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -241,7 +444,7 @@ function AdminGroup({ cat, pathname }: { cat: SidebarNavCategory; pathname: stri
 function Avatar({ photoUrl, session }: { photoUrl?: string | null; session: SessionPayload }) {
   const effective = photoUrl ?? session.photoUrl ?? null;
   return (
-    <span className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-[10px] font-semibold text-brand-700 ring-1 ring-slate-200">
+    <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-[10px] font-semibold text-brand-800">
       {effective ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={effective} alt="" className="h-full w-full object-cover" />
@@ -260,9 +463,15 @@ function initials(fullName: string, email: string): string {
 }
 
 // --- icons (stroke, inherit color) ---
-const ip = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+const ip = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+function SearchIcon() { return <svg {...ip} width={14} height={14}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>; }
 function HomeIcon() { return <svg {...ip}><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9.5V20h12V9.5" /></svg>; }
 function FolderIcon() { return <svg {...ip}><path d="M3 7a1 1 0 0 1 1-1h4.5l2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg>; }
 function TasksIcon() { return <svg {...ip}><rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M8.5 12l2.4 2.4 4.6-5" /></svg>; }
 function UserIcon() { return <svg {...ip}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c1-3.1 3.6-4.6 6.5-4.6s5.5 1.5 6.5 4.6" /></svg>; }
-function HandshakeIcon() { return <svg {...ip}><path d="M8 11.5 10.2 9.3a1.6 1.6 0 0 1 2.3 0l3.3 3.3a1.3 1.3 0 0 1-1.9 1.8l-.6-.6" /><path d="M12.5 10.5 10 13a1.3 1.3 0 0 1-1.9-1.8L11 8.3a2 2 0 0 1 1.6-.6l2.9.3L21 9" /><path d="M3 9l2.5-.8L9 11" /></svg>; }
+function HandshakeIcon() { return <svg {...ip}><path d="M12 6.5 9.5 4.8a2 2 0 0 0-2.2 0L3 7.5v7l2 1.2" /><path d="m12 6.5 2.5-1.7a2 2 0 0 1 2.2 0L21 7.5v7l-6.8 4.6a2 2 0 0 1-2.4-.1L7 15.5" /><path d="m12 6.5-3 3a1.6 1.6 0 0 0 2.3 2.3L13 10l4 4" /></svg>; }
+function PeopleIcon() { return <svg {...ip}><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.8-2.8 3-4.2 5.5-4.2s4.7 1.4 5.5 4.2" /><path d="M16 5.5a2.6 2.6 0 0 1 0 5M17.5 19c-.3-1.6-1-2.9-2-3.7" /></svg>; }
+function BriefcaseIcon() { return <svg {...ip}><rect x="3.5" y="7.5" width="17" height="11.5" rx="2" /><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" /></svg>; }
+function ChartIcon() { return <svg {...ip}><path d="M4 19.5h16M7 16v-4M12 16V7M17 16v-6.5" /></svg>; }
+function ScaleIcon() { return <svg {...ip}><path d="M12 4v16M7.5 20h9M5 7h14M5 7l-2 5.5a2.6 2.6 0 0 0 4 0zM19 7l-2 5.5a2.6 2.6 0 0 0 4 0z" /></svg>; }
+function GearIcon() { return <svg {...ip}><circle cx="12" cy="12" r="2.8" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" /></svg>; }

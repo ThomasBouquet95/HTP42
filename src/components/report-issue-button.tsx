@@ -10,7 +10,9 @@ const URGENCIES = ["Low", "Medium", "High", "Critical"] as const;
 
 // Admin-only "Report an issue / suggest an improvement" launcher for the top
 // nav. Opens a modal: type + urgency + description + optional screenshot.
-export function ReportIssueButton() {
+// `variant="menu"` renders the trigger as a quiet full-width row (sidebar
+// account menu) instead of the orange pill.
+export function ReportIssueButton({ variant = "pill" }: { variant?: "pill" | "menu" } = {}) {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<string>("Bug");
@@ -70,14 +72,18 @@ export function ReportIssueButton() {
         type="button"
         onClick={() => setOpen(true)}
         title="Report an issue or suggest an improvement"
-        className="inline-flex items-center gap-1.5 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 hover:bg-orange-100"
+        className={
+          variant === "menu"
+            ? "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
+            : "inline-flex items-center gap-1.5 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 hover:bg-orange-100"
+        }
       >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+        <svg viewBox="0 0 16 16" className={variant === "menu" ? "h-3.5 w-3.5 text-slate-400" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
           <path d="M8 1.5 14.5 13h-13z" strokeLinejoin="round" />
           <path d="M8 6.5v3" strokeLinecap="round" />
           <circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none" />
         </svg>
-        <span className="hidden md:inline">Report / suggest</span>
+        {variant === "menu" ? <span>Report an issue</span> : <span className="hidden md:inline">Report / suggest</span>}
       </button>
 
       <Modal
