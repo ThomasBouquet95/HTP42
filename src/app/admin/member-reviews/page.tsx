@@ -57,7 +57,7 @@ export default async function AdminMemberReviewsPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <PageHeader title="Client review" subtitle={`· ${totalReviews} received`} />
+      <PageHeader title="Client reviews" subtitle={`· ${totalReviews} received`} />
       <MemberReviewsClient members={data} initialCode={initialCode ?? null} />
     </main>
   );

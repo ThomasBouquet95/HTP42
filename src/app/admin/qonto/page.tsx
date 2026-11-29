@@ -37,7 +37,7 @@ export default async function AdminQontoPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <PageHeader title="Bank (Qonto)" subtitle={subtitle} />
+      <PageHeader title="Bank" subtitle={subtitle} />
       <QontoClient
         result={result}
         configStatus={configStatus}

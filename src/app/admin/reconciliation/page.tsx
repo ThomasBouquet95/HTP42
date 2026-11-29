@@ -25,7 +25,7 @@ export default async function AdminReconciliationPage() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader
-        title="Reconciliation (Fulll)"
+        title="Reconciliation"
         subtitle="· match bank transactions to stored invoices and send them to the accountant"
       />
       <ReconciliationTabs

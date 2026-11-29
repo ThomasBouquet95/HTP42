@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -330,26 +329,10 @@ function EarningsHero({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {/* Brand band */}
-      <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-brand-600 to-brand-500 px-5 py-3 sm:px-6">
-        <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
-            HealthTech Partners 42
-          </div>
-          <h1 className="truncate text-lg font-semibold text-white sm:text-xl">
-            Welcome back, {name}.
-          </h1>
-        </div>
-        <span className="shrink-0 rounded-lg bg-white/95 px-2.5 py-1.5 shadow-sm">
-          <Image
-            src="/htp42-mark.png"
-            alt="HealthTech Partners 42"
-            width={580}
-            height={326}
-            priority
-            className="h-6 w-auto sm:h-7"
-          />
-        </span>
+      {/* Greeting — quiet, the sidebar already carries the brand. */}
+      <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <h1 className="truncate text-lg font-semibold text-slate-900 sm:text-xl">Welcome back, {name}.</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Your earnings, hours and projects with HTP42.</p>
       </div>
 
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1.5fr_1fr]">

@@ -41,7 +41,7 @@ export function MonthCutoffs({ fromIso, months = 4 }: { fromIso: string; months?
         {cutoffs.map((c, i) => (
           <div
             key={c.monthLabel}
-            className={`rounded-lg border p-3 ${i === 0 ? "border-brand-200 bg-brand-50/50" : "border-slate-200 bg-white"}`}
+            className={`rounded-lg border p-3 ${i === 0 ? "border-brand-200 bg-brand-50/50" : "hidden border-slate-200 bg-white sm:block"}`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-800">{c.monthLabel}</span>

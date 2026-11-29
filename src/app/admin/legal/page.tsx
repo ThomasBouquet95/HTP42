@@ -42,7 +42,7 @@ export default async function AdminLegalCockpitPage() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader
-        title="Legal cockpit"
+        title="Legal overview"
         subtitle="· contract coverage by client, member, project"
       />
       <Suspense fallback={null}>

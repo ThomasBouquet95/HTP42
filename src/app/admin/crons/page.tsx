@@ -48,7 +48,7 @@ export default async function AdminCronsPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <PageHeader title="Cron jobs" subtitle="· scheduled automation, read-only" />
+      <PageHeader title="Scheduled jobs" subtitle="· scheduled automation, read-only" />
 
       <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
         These jobs run automatically on Vercel Cron. Schedules are defined in{" "}

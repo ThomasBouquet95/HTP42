@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SegmentedTabs } from "@/components/filters";
 import type { TimesheetRecord } from "@/lib/airtable";
 import { SummaryClient } from "@/app/summary/summary-client";
 import { TimesheetsByWeekView } from "./by-week-view";
@@ -35,30 +36,15 @@ export function MineViews({ timesheets, memberLabel, memberCode }: Props) {
 }
 
 function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => void }) {
-  const tabs: { key: View; label: string }[] = [
-    { key: "list", label: "By timesheet" },
-    { key: "week", label: "By week" },
-  ];
   return (
-    <div className="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5 text-xs">
-      {tabs.map((t) => {
-        const active = value === t.key;
-        return (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => onChange(t.key)}
-            aria-pressed={active}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
-              active
-                ? "bg-brand-600 text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedTabs
+      value={value}
+      onChange={onChange}
+      ariaLabel="Timesheet view"
+      options={[
+        { value: "list", label: "By timesheet" },
+        { value: "week", label: "By week" },
+      ]}
+    />
   );
 }

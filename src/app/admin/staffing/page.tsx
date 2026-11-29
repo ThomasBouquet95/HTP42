@@ -51,12 +51,17 @@ export default async function AdminStaffingPage() {
     },
   }));
 
+  // The one-off lead-role migration only shows while there is something to migrate.
+  const hasLegacyLeadRoles = staffings.some((s) =>
+    ["Engagement Lead", "Project Lead"].includes(String(s.projectRole)),
+  );
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <PageHeader
-          title="Project Staffing"
+          title="Staffing"
           subtitle={`· ${staffings.length} staffing${staffings.length === 1 ? "" : "s"}`}
-          actions={<MigrateRolesButton />}
+          actions={hasLegacyLeadRoles ? <MigrateRolesButton /> : undefined}
         />
         <StaffingsAdminClient
           staffings={staffings}
