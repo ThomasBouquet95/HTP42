@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { SearchInput } from "@/components/search-input";
+import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
@@ -111,90 +112,92 @@ export function PartnerMembers({
           No members match.
         </div>
       ) : (
-        <ul className="space-y-2">
-          {filtered.map((m) => {
-            const open = expanded.has(m.id);
-            const projects = projectsByMember.get(m.id) ?? [];
-            return (
-              <li key={m.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => toggle(m.id)}
-                  aria-expanded={open}
-                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600">
-                    {m.photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.photo.url} alt="" loading="lazy" className="h-full w-full object-cover demo-blur" />
-                    ) : (
-                      initials(m.fullName || m.memberCode)
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-slate-900 demo-blur">{m.fullName || m.memberCode}</span>
-                      {m.status ? <StatusPill status={m.status} /> : null}
-                      <NetworkLevelBadge level={m.networkLevel || "Guest"} />
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                      <span className="font-mono">{m.memberCode}</span>
-                      {m.role ? ` · ${m.role}` : ""}
-                      {m.title ? ` · ${m.title}` : ""}
-                    </span>
-                    {m.availabilityStatus || m.availability ? (
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : null}
-                        {m.availability ? (
-                          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{m.availability}</span>
-                        ) : null}
+        <DataTable minWidth={860}>
+          <thead>
+            <tr>
+              <Th>Member</Th>
+              <Th>Role</Th>
+              <Th>Level</Th>
+              <Th>Status</Th>
+              <Th>Availability</Th>
+              <Th>Country</Th>
+              <Th>Projects</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((m) => {
+              const open = expanded.has(m.id);
+              const projects = projectsByMember.get(m.id) ?? [];
+              return (
+                <Fragment key={m.id}>
+                  <Tr onClick={() => toggle(m.id)} active={open}>
+                    <Td>
+                      <span className="flex items-center gap-2">
+                        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
+                          <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <PersonCell
+                          name={m.fullName || m.memberCode}
+                          photoUrl={m.photo?.url}
+                          blur
+                          secondary={
+                            <>
+                              <span className="font-mono">{m.memberCode}</span>
+                              {m.title ? ` · ${m.title}` : ""}
+                            </>
+                          }
+                        />
                       </span>
-                    ) : null}
-                  </span>
-                  {projects.length > 0 ? (
-                    <span className="hidden shrink-0 items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-emerald-200 sm:inline-flex">
-                      {projects.length} project{projects.length === 1 ? "" : "s"}
-                    </span>
+                    </Td>
+                    <Td className="whitespace-nowrap">{m.role || "—"}</Td>
+                    <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
+                    <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
+                    <Td>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : <span className="text-slate-400">—</span>}
+                        {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}
+                      </span>
+                    </Td>
+                    <Td className="whitespace-nowrap">{m.country || "—"}</Td>
+                    <Td className="whitespace-nowrap">
+                      {projects.length > 0 ? (
+                        <span className="flex flex-wrap gap-1">
+                          {projects.slice(0, 2).map((p) => (
+                            <span key={p.code} title={p.name} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">{p.code}</span>
+                          ))}
+                          {projects.length > 2 ? <span className="text-[11px] text-slate-400">+{projects.length - 2}</span> : null}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </Td>
+                  </Tr>
+                  {open ? (
+                    <tr>
+                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 px-4 py-3">
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+                          <Field label="Email" blur>{m.email || "—"}</Field>
+                          <Field label="Phone" blur>{m.phone || "—"}</Field>
+                          <Field label="Legal entity" blur>{m.legalEntity || "—"}</Field>
+                          <Field label="Last availability check">{m.lastAvailabilityCheck || "—"}</Field>
+                          <Field label="Availability note" className="sm:col-span-2">{m.availabilityComment || "—"}</Field>
+                        </dl>
+                        {m.introduction ? (
+                          <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600 demo-blur">{m.introduction}</p>
+                        ) : null}
+                        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2">
+                          <span className="text-[10px] uppercase tracking-wide text-slate-400">Documents</span>
+                          <DownloadChip url={m.cv?.url} title="Open CV" emptyTitle="No CV" />
+                          <DownloadChip url={m.onePager?.url} title="Open one-pager" emptyTitle="No one-pager" />
+                        </div>
+                      </td>
+                    </tr>
                   ) : null}
-                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}>
-                    <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                {open ? (
-                  <div className="htp-expand-in border-t border-slate-100 bg-slate-50/50 px-3 py-3">
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
-                      <Field label="Email" blur>{m.email || "—"}</Field>
-                      <Field label="Phone" blur>{m.phone || "—"}</Field>
-                      <Field label="Country">{m.country || "—"}</Field>
-                      <Field label="Legal entity" blur>{m.legalEntity || "—"}</Field>
-                      <Field label="Last availability check">{m.lastAvailabilityCheck || "—"}</Field>
-                      <Field label="Availability note" className="sm:col-span-3">{m.availabilityComment || "—"}</Field>
-                    </dl>
-                    {m.introduction ? (
-                      <p className="mt-2 whitespace-pre-line border-t border-slate-100 pt-2 text-xs leading-relaxed text-slate-600 demo-blur">{m.introduction}</p>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
-                      <span className="text-[10px] uppercase tracking-wide text-slate-400">Documents</span>
-                      <DownloadChip url={m.cv?.url} title="Open CV" emptyTitle="No CV" />
-                      <DownloadChip url={m.onePager?.url} title="Open one-pager" emptyTitle="No one-pager" />
-                    </div>
-                    {projects.length > 0 ? (
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
-                        <span className="text-[10px] uppercase tracking-wide text-slate-400">Current projects</span>
-                        {projects.map((p) => (
-                          <span key={p.code} title={p.name} className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
-                            <span className="font-mono">{p.code}</span>
-                            <span className="ml-1 max-w-[10rem] truncate text-emerald-600/80">{p.name}</span>
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </DataTable>
       )}
     </div>
   );
@@ -209,8 +212,3 @@ function Field({ label, children, blur, className = "" }: { label: string; child
   );
 }
 
-function initials(name: string): string {
-  const parts = (name || "?").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  return `${parts[0][0] ?? ""}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase();
-}

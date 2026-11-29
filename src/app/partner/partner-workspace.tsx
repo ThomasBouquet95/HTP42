@@ -14,6 +14,7 @@ import type {
 } from "@/lib/airtable";
 import { CandidatesClient } from "@/app/admin/candidates/candidates-client";
 import { OpportunitiesClient } from "@/app/admin/opportunities/opportunities-client";
+import { PageHeader } from "@/components/page-header";
 import { PartnerMembers } from "./members-readonly";
 import { PartnerProjects } from "./projects-readonly";
 
@@ -77,27 +78,11 @@ export function PartnerWorkspace({
   const active = TABS.find((t) => t.key === tab)!;
 
   return (
-    <div className="space-y-5">
-      {/* Hero header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wide text-brand-700">
-            Partner workspace
-          </div>
-          <h1 className="mt-0.5 text-2xl font-semibold text-slate-900">Partner</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            The network and pipeline at a glance. Candidates and opportunities are yours to edit;
-            members and projects are read-only.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Partner" subtitle="· the network and the pipeline" className="!mb-0" />
 
-      {/* Tab bar — modern card-style with icon, count and access chip. */}
-      <div
-        role="tablist"
-        aria-label="Partner workspace sections"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-      >
+      {/* One tab row; the lock marks the read-only sections. */}
+      <div role="tablist" aria-label="Partner sections" className="flex items-center gap-5 border-b border-slate-200">
         {TABS.map((t) => {
           const isActive = t.key === tab;
           return (
@@ -107,36 +92,20 @@ export function PartnerWorkspace({
               role="tab"
               aria-selected={isActive}
               onClick={() => setTab(t.key)}
-              className={`group flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${
-                isActive
-                  ? "border-brand-300 bg-white shadow-sm ring-1 ring-brand-200"
-                  : "border-slate-200 bg-white/60 hover:border-slate-300 hover:bg-white"
+              title={t.access === "Editable" ? "You can add and edit here" : "Read-only"}
+              className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2 pt-1 text-[13px] font-medium transition-colors ${
+                isActive ? "border-brand-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
               }`}
             >
-              <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                  isActive ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-500 group-hover:text-slate-700"
-                }`}
-              >
-                {t.icon(isActive)}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-1.5">
-                  <span className={`truncate text-sm font-semibold ${isActive ? "text-slate-900" : "text-slate-700"}`}>
-                    {t.label}
-                  </span>
-                  <span className="text-xs font-medium tabular-nums text-slate-400">{counts[t.key]}</span>
-                </span>
-                <span
-                  className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium ${
-                    t.access === "Editable"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  {t.access}
-                </span>
-              </span>
+              <span className={`[&>svg]:h-[15px] [&>svg]:w-[15px] ${isActive ? "text-brand-600" : "text-slate-400"}`}>{t.icon(isActive)}</span>
+              {t.label}
+              <span className="text-xs font-normal tabular-nums text-slate-400">{counts[t.key]}</span>
+              {t.access === "View only" ? (
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-slate-300" aria-label="Read-only">
+                  <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+                  <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
+                </svg>
+              ) : null}
             </button>
           );
         })}

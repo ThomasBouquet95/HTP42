@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { SearchInput } from "@/components/search-input";
+import { DataTable, Td, Th, Tr } from "@/components/data-table";
 import { PROJECT_STATUSES, PROJECT_TYPES, type ProjectRecord } from "@/lib/airtable";
 
 type LinkOpt = { id: string; code: string; name: string };
@@ -85,55 +86,63 @@ export function PartnerProjects({
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-slate-200 bg-white py-12 text-center text-sm text-slate-500">No projects match.</div>
       ) : (
-        <ul className="space-y-2">
-          {filtered.map((p) => {
-            const open = expanded.has(p.id);
-            return (
-              <li key={p.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow-sm">
-                <button type="button" onClick={() => toggle(p.id)} aria-expanded={open} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-slate-500">{p.projectCode}</span>
-                      <span className="truncate text-sm font-semibold text-slate-900">{p.projectName || "—"}</span>
+        <DataTable minWidth={820}>
+          <thead>
+            <tr>
+              <Th>Code</Th>
+              <Th>Project</Th>
+              <Th>Client</Th>
+              <Th>Type</Th>
+              <Th>Status</Th>
+              <Th>Dates</Th>
+              <Th align="right">Contract</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((p) => {
+              const open = expanded.has(p.id);
+              return (
+                <Fragment key={p.id}>
+                  <Tr onClick={() => toggle(p.id)} active={open}>
+                    <Td className="whitespace-nowrap">
+                      <span className="flex items-center gap-2">
+                        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
+                          <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <span className="font-mono text-xs text-slate-600">{p.projectCode}</span>
+                      </span>
+                    </Td>
+                    <Td><span className="font-medium text-slate-900">{p.projectName || "—"}</span></Td>
+                    <Td className="whitespace-nowrap">{clientOf(p)}</Td>
+                    <Td className="whitespace-nowrap">{p.type || "—"}</Td>
+                    <Td>
                       {p.status ? (
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_STYLE[p.status] ?? "bg-slate-100 text-slate-600"}`}>
-                          {p.status}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                      {clientOf(p)}
-                      {p.type ? ` · ${p.type}` : ""}
-                      {p.startDate || p.endDate ? ` · ${dateRange(p.startDate, p.endDate)}` : ""}
-                    </span>
-                  </span>
-                  <span className="hidden shrink-0 text-right sm:block">
-                    <span className="block text-[10px] uppercase tracking-wide text-slate-400">Contract</span>
-                    <span className="text-xs font-semibold tabular-nums text-slate-700">{money(p.totalAmount, p.currency)}</span>
-                  </span>
-                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}>
-                    <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                {open ? (
-                  <div className="htp-expand-in border-t border-slate-100 bg-slate-50/50 px-3 py-3">
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
-                      <Field label="Client">{clientOf(p)}</Field>
-                      <Field label="Type">{p.type || "—"}</Field>
-                      <Field label="Status">{p.status || "—"}</Field>
-                      <Field label="Dates">{dateRange(p.startDate, p.endDate)}</Field>
-                      <Field label="Contract value">{money(p.totalAmount, p.currency)}</Field>
-                      <Field label="Leads">{p.projectLeaderCodes.length ? p.projectLeaderCodes.join(", ") : "—"}</Field>
-                    </dl>
-                    {p.objective ? (
-                      <p className="mt-2 whitespace-pre-line border-t border-slate-100 pt-2 text-xs leading-relaxed text-slate-600">{p.objective}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[p.status] ?? "bg-slate-100 text-slate-600"}`}>{p.status}</span>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap tabular-nums text-slate-600">{dateRange(p.startDate, p.endDate)}</Td>
+                    <Td align="right" className="whitespace-nowrap tabular-nums">{money(p.totalAmount, p.currency)}</Td>
+                  </Tr>
+                  {open ? (
+                    <tr>
+                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 px-4 py-3">
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+                          <Field label="Leads">{p.projectLeaderCodes.length ? p.projectLeaderCodes.join(", ") : "—"}</Field>
+                          <Field label="Purchase order">{p.purchaseOrder || "—"}</Field>
+                        </dl>
+                        {p.objective ? (
+                          <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600">{p.objective}</p>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </DataTable>
       )}
     </div>
   );

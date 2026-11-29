@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Modal, ConfirmDialog } from "@/components/modal";
 import { Button, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
 import { SearchInput } from "@/components/search-input";
+import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { FilterBar, FilterMultiSelect, SegmentedTabs } from "@/components/filters";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
@@ -661,7 +662,22 @@ export function MembersAdminClient({
           No members match.
         </div>
       ) : (
-        <ul className="space-y-2">
+        <DataTable minWidth={920}>
+          <thead>
+            <tr>
+              <Th>Member</Th>
+              <Th>Role</Th>
+              <Th>Level</Th>
+              <Th>Status</Th>
+              <Th>Availability</Th>
+              <Th>Country</Th>
+              <Th>Staffing</Th>
+              <Th align="right">
+                <span className="sr-only">Actions</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
           {filtered.map((m) => {
             const open = expandedRows.has(m.id);
             const rating = ratings[m.memberCode];
@@ -670,114 +686,82 @@ export function MembersAdminClient({
             const paidEur = billed[m.id]?.paidEur ?? 0;
             const pendingEur = billed[m.id]?.pendingEur ?? 0;
             return (
-              <li
-                key={m.id}
-                className="overflow-hidden rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow-sm"
-              >
-                {/* Header — expand toggle + always-visible Edit / Open
-                    profile actions, all vertically centred. */}
-                <div className="flex items-center gap-1.5 pr-3">
-                <button
-                  type="button"
-                  onClick={() => toggleRow(m.id)}
-                  aria-expanded={open}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-l-lg px-3 py-2.5 text-left transition-colors hover:bg-slate-50"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600">
-                    {m.photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={m.photo.url}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover demo-blur"
-                      />
-                    ) : (
-                      memberInitials(m.fullName || m.memberCode)
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
+              <Fragment key={m.id}>
+                {/* Click anywhere on the row for the quick view; the name
+                    opens the full profile. */}
+                <Tr onClick={() => toggleRow(m.id)} active={open}>
+                  <Td>
                     <span className="flex items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-slate-900 demo-blur">
-                        {m.fullName || m.memberCode}
-                      </span>
-                      {m.status ? <StatusPill status={m.status} /> : null}
+                      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
+                        <path d="M8 6l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <PersonCell
+                        name={m.fullName || m.memberCode}
+                        photoUrl={m.photo?.url}
+                        blur
+                        secondary={
+                          <>
+                            <span className="font-mono">{m.memberCode}</span>
+                            {m.title ? ` · ${m.title}` : ""}
+                          </>
+                        }
+                      />
+                      {rating ? (
+                        <span className="hidden shrink-0 items-center gap-0.5 text-[11px] text-amber-600 lg:inline-flex" title={`${rating.count} client review${rating.count === 1 ? "" : "s"}`}>
+                          ★ <span className="font-semibold tabular-nums">{rating.avg.toFixed(1)}</span>
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                      <span className="font-mono">{m.memberCode}</span>
-                      {m.role ? ` · ${m.role}` : ""}
-                      {m.title ? ` · ${m.title}` : ""}
+                  </Td>
+                  <Td className="whitespace-nowrap">{m.role || "—"}</Td>
+                  <Td><NetworkLevelBadge level={m.networkLevel || "Guest"} /></Td>
+                  <Td>{m.status ? <StatusPill status={m.status} /> : "—"}</Td>
+                  <Td>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : <span className="text-slate-400">—</span>}
+                      {m.availability ? <span className="text-[11px] text-slate-500">{m.availability}</span> : null}
                     </span>
-                    {m.availabilityStatus || m.availability ? (
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : null}
-                        {m.availability ? (
-                          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                            {m.availability}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </span>
-                  {rating ? (
-                    <span
-                      className="hidden shrink-0 items-center gap-1 text-[11px] text-amber-600 sm:inline-flex"
-                      title={`${rating.count} client review${rating.count === 1 ? "" : "s"}`}
-                    >
-                      <span>★</span>
-                      <span className="font-semibold tabular-nums">{rating.avg.toFixed(1)}</span>
-                    </span>
-                  ) : null}
-                  <span className="hidden shrink-0 sm:block">
+                  </Td>
+                  <Td className="whitespace-nowrap">{m.country || "—"}</Td>
+                  <Td className="whitespace-nowrap">
                     {m.status === "Inactive" ? (
-                      <span className="text-[10px] uppercase tracking-wide text-slate-400">Inactive</span>
+                      <span className="text-slate-400">—</span>
                     ) : isStaffed ? (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-emerald-200">
-                        {projects.length > 0
-                          ? `${projects.length} project${projects.length === 1 ? "" : "s"}`
-                          : "Staffed"}
+                      <span className="text-emerald-700">
+                        {projects.length > 0 ? `${projects.length} project${projects.length === 1 ? "" : "s"}` : "Staffed"}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200">
-                        Bench
-                      </span>
+                      <span className="text-amber-700">Bench</span>
                     )}
-                  </span>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden
-                    className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
-                  >
-                    <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                  <NetworkLevelBadge level={m.networkLevel || "Guest"} className="shrink-0" />
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(m)}
-                      title="Edit member"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-                    >
-                      <EditPencil />
-                      <span className="hidden sm:inline">Edit</span>
-                    </button>
-                    <Link
-                      href={`/admin/members/${m.id}`}
-                      title="Open profile"
-                      className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700"
-                    >
-                      <ProfileIcon />
-                      <span className="hidden sm:inline">Open profile</span>
-                    </Link>
-                  </div>
-                </div>
+                  </Td>
+                  <Td align="right" className="whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(m)}
+                        title="Edit member"
+                        aria-label={`Edit ${m.fullName || m.memberCode}`}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
+                      >
+                        <EditPencil />
+                      </button>
+                      <Link
+                        href={`/admin/members/${m.id}`}
+                        title="Open full profile"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                      >
+                        Open
+                        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+                          <path d="M6 4h6v6M12 4 4.5 11.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </Link>
+                    </span>
+                  </Td>
+                </Tr>
 
                 {open ? (
+                  <tr>
+                    <td colSpan={8} className="border-b border-slate-200 p-0">
                   <div className="htp-expand-in border-t border-slate-100 bg-slate-50/50 px-3 py-3">
                     {/* Quick status change, top-right and visible on expand. */}
                     <div className="mb-3 flex items-center justify-end gap-1.5">
@@ -920,11 +904,14 @@ export function MembersAdminClient({
                       <MemberNotes memberId={m.id} initialNotes={m.internalNotes ?? []} />
                     </div>
                   </div>
+                    </td>
+                  </tr>
                 ) : null}
-              </li>
+              </Fragment>
             );
           })}
-        </ul>
+          </tbody>
+        </DataTable>
       )}
 
       <Modal
@@ -1419,17 +1406,6 @@ function EditPencil() {
   );
 }
 
-function ProfileIcon() {
-  // Person in a card — reads clearly as "open this person's profile".
-  return (
-    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="8" cy="9" r="1.9" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M5 14c.5-1.6 1.8-2.4 3-2.4s2.5.8 3 2.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M12.5 8h3M12.5 11h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 
 function memberInitials(name: string): string {
