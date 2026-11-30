@@ -239,6 +239,8 @@ export const FIELDS = {
     // HTP42 one-pager deck (PPT/PDF), kept next to the member's CV. Lazily
     // created via the meta API — see ensureMemberOnePagerField.
     onePager: "One-Pager (HTP42)",
+    // Skills, one per line. Newer than the table: created lazily, see ensureMemberSkillsField.
+    skills: "Skills",
   },
   projects: {
     projectCode: "Project Code",
@@ -911,6 +913,8 @@ export type MemberRecord = {
   availabilityComment: string;
   // HTP42 one-pager deck, kept alongside the CV.
   onePager: AttachmentRef | null;
+  // Skills / areas of expertise, in the order they were added.
+  skills: string[];
 };
 
 // What a member may see of their own record. The availability follow-up
@@ -1248,7 +1252,68 @@ function memberFromRecord(r: AirtableRecord<FieldSet>): MemberRecord {
     lastAvailabilityCheck: str(r, FIELDS.networkMembers.lastAvailabilityCheck),
     availabilityComment: str(r, FIELDS.networkMembers.availabilityComment),
     onePager: firstAttachment(r, FIELDS.networkMembers.onePager),
+    skills: parseSkills(str(r, FIELDS.networkMembers.skills)),
   };
+}
+
+// Skills are stored one per line in a single text field.
+export const MAX_SKILLS = 40;
+export const MAX_SKILL_LENGTH = 60;
+function parseSkills(raw: string): string[] {
+  return cleanSkills(raw.split(/\r?\n/));
+}
+// Trim, drop blanks and case-insensitive duplicates, cap length and count.
+export function cleanSkills(input: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of input) {
+    const skill = item.replace(/\s+/g, " ").trim().slice(0, MAX_SKILL_LENGTH);
+    const key = skill.toLowerCase();
+    if (!skill || seen.has(key)) continue;
+    seen.add(key);
+    out.push(skill);
+    if (out.length >= MAX_SKILLS) break;
+  }
+  return out;
+}
+
+let memberSkillsFieldReady = false;
+async function ensureMemberSkillsField(): Promise<void> {
+  if (memberSkillsFieldReady) return;
+  const metaUrl = `https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables`;
+  const res = await fetch(metaUrl, { headers: { Authorization: `Bearer ${env.airtablePat}` }, cache: "no-store" });
+  if (!res.ok) throw new Error("Could not read the Network Members table.");
+  const data = (await res.json()) as {
+    tables: Array<{ id: string; name: string; fields: Array<{ name: string }> }>;
+  };
+  const table = data.tables.find((t) => t.name === TABLES.networkMembers);
+  if (!table) throw new Error("Network Members table not found.");
+  if (!table.fields.some((f) => f.name === FIELDS.networkMembers.skills)) {
+    const create = await fetch(
+      `https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables/${table.id}/fields`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.airtablePat}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: FIELDS.networkMembers.skills,
+          type: "multilineText",
+          description: "Member skills, one per line. Edited from the portal (admin Members and Partner network).",
+        }),
+      },
+    );
+    if (!create.ok) throw new Error("Could not create the Skills field.");
+  }
+  memberSkillsFieldReady = true;
+}
+
+// Replace a member's skills. Returns the saved list.
+export async function setMemberSkills(recordId: string, skills: string[]): Promise<string[]> {
+  await ensureMemberSkillsField();
+  const clean = cleanSkills(skills);
+  await base(TABLES.networkMembers).update([
+    { id: recordId, fields: { [FIELDS.networkMembers.skills]: clean.join("\n") } as FieldSet },
+  ]);
+  return clean;
 }
 
 // cache(): the layout, the page gate and the sidebar all ask for the signed-in

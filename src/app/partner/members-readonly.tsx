@@ -6,6 +6,7 @@ import { SearchInput } from "@/components/search-input";
 import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
+import { SkillsEditor } from "@/components/skills-editor";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
 import {
@@ -76,7 +77,7 @@ export function PartnerMembers({
         if (availFilter.length && !availFilter.includes(m.availabilityStatus || "No response")) return false;
         if (countryFilter.length && !countryFilter.includes(m.country)) return false;
         if (!q) return true;
-        return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability]
+        return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability, ...m.skills]
           .some((v) => v && v.toLowerCase().includes(q));
       })
       // Highest level first (Platinum → Guest), then by name.
@@ -102,7 +103,7 @@ export function PartnerMembers({
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search by name, code, email, country…"
+          placeholder="Search by name, code, email, country, skill…"
           className="flex-1"
         />
         <span className="text-[11px] text-slate-500 sm:ml-2">{filtered.length} shown</span>
@@ -208,6 +209,10 @@ export function PartnerMembers({
                           <Field label="Last availability check">{m.lastAvailabilityCheck || "—"}</Field>
                           <Field label="Availability note" className="sm:col-span-2">{m.availabilityComment || "—"}</Field>
                         </dl>
+                        <div className="mt-2 border-t border-slate-200 pt-2">
+                          <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills</div>
+                          <SkillsEditor memberId={m.id} initial={m.skills} />
+                        </div>
                         {m.introduction ? (
                           <p className="mt-2 max-w-3xl whitespace-pre-line border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600 demo-blur">{m.introduction}</p>
                         ) : null}

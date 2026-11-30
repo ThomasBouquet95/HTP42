@@ -7,6 +7,7 @@ import { Badge, StatusPill } from "@/components/badge";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
 import { MemberOnePager } from "./member-one-pager";
+import { SkillsEditor } from "@/components/skills-editor";
 import {
   listAllInvoices,
   listAllMembers,
@@ -242,6 +243,9 @@ export default async function AdminMemberPage({ params }: { params: Promise<{ id
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Left rail: about, CV, connection */}
         <div className="space-y-4">
+          <Card title="Skills">
+            <SkillsEditor memberId={member.id} initial={member.skills} />
+          </Card>
           <Card title="Description">
             {member.introduction ? (
               <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 demo-blur">

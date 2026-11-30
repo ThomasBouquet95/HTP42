@@ -8,6 +8,7 @@ import { Modal, ConfirmDialog } from "@/components/modal";
 import { Button, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
 import { SearchInput } from "@/components/search-input";
 import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
+import { SkillsEditor } from "@/components/skills-editor";
 import { FilterBar, FilterMultiSelect, SegmentedTabs } from "@/components/filters";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
@@ -356,7 +357,7 @@ export function MembersAdminClient({
       }
       if (!q) return true;
       const projects = staffing.projectsByMember.get(m.id) ?? [];
-      return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability, m.availabilityComment, m.availabilityStatus, ...projects.flatMap((p) => [p.code, p.name])]
+      return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability, m.availabilityComment, m.availabilityStatus, ...m.skills, ...projects.flatMap((p) => [p.code, p.name])]
         .some((v) => v && v.toLowerCase().includes(q));
     });
     // Smart default order: most active first, inactive last. Rank by activity
@@ -587,7 +588,7 @@ export function MembersAdminClient({
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search by code, name, email, country…"
+          placeholder="Search by code, name, email, country, skill…"
           className="flex-1"
         />
         <Button tone="primary" size="sm" onClick={openCreate}>
@@ -817,6 +818,11 @@ export function MembersAdminClient({
                           {m.availabilityComment || "—"}
                         </Field>
                       </dl>
+                    </div>
+
+                    <div className="mb-3">
+                      <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills</div>
+                      <SkillsEditor memberId={m.id} initial={m.skills} />
                     </div>
 
                     {/* Current projects. */}
