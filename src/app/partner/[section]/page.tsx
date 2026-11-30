@@ -73,7 +73,11 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
     const memberById = new Map(members.map((m) => [m.id, m]));
     body = (
       <PartnerBusiness
-        projects={projects}
+        // Internal (INT-…) projects are not partner business, and contract
+        // value and purchase order stay on the admin side.
+        projects={projects
+          .filter((p) => !p.projectCode.trim().toUpperCase().startsWith("INT"))
+          .map((p) => ({ ...p, totalAmount: null, totalAmountEur: null, purchaseOrder: "", purchaseOrderPdf: null }))}
         clients={clients.map((c) => ({ id: c.id, code: c.clientCode, name: c.clientName }))}
         opportunities={opportunities}
         currencies={CURRENCIES}

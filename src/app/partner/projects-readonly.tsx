@@ -30,10 +30,6 @@ const STATUS_STYLE: Record<string, string> = {
   Cancelled: "bg-slate-100 text-slate-400",
 };
 
-function money(amount: number | null, currency: string): string {
-  if (amount == null) return "—";
-  return `${amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${currency || ""}`.trim();
-}
 function dateRange(start: string | null, end: string | null): string {
   if (!start && !end) return "—";
   return `${start || "…"} → ${end || "…"}`;
@@ -68,7 +64,8 @@ export function PartnerProjects({
   }, [team]);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  // Opens on the running projects; clear the Status filter to see the rest.
+  const [statusFilter, setStatusFilter] = useState<string[]>(["In Progress"]);
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -129,7 +126,6 @@ export function PartnerProjects({
               <Th className="hidden xl:table-cell">Type</Th>
               <Th>Status</Th>
               <Th className="hidden xl:table-cell">Dates</Th>
-              <Th align="right" className="hidden md:table-cell">Contract</Th>
             </tr>
           </thead>
           <tbody>
@@ -160,18 +156,15 @@ export function PartnerProjects({
                       )}
                     </Td>
                     <Td className="hidden whitespace-nowrap tabular-nums text-slate-600 xl:table-cell">{dateRange(p.startDate, p.endDate)}</Td>
-                    <Td align="right" className="hidden whitespace-nowrap tabular-nums md:table-cell">{money(p.totalAmount, p.currency)}</Td>
                   </Tr>
                   {open ? (
                     <tr>
-                      <td colSpan={7} className="border-b border-slate-200 bg-slate-50/60 p-0">
+                      <td colSpan={6} className="border-b border-slate-200 bg-slate-50/60 p-0">
                         <div className="w-0 min-w-full px-4 py-3">
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
                           <Field label="Client" className="md:hidden">{clientOf(p)}</Field>
-                          <Field label="Contract" className="md:hidden">{money(p.totalAmount, p.currency)}</Field>
                           <Field label="Type" className="xl:hidden">{p.type || "—"}</Field>
                           <Field label="Dates" className="xl:hidden">{dateRange(p.startDate, p.endDate)}</Field>
-                          {p.purchaseOrder ? <Field label="Purchase order">{p.purchaseOrder}</Field> : null}
                         </dl>
                         <TeamList team={teamByProject.get(p.projectCode) ?? []} />
                         {p.objective ? (
