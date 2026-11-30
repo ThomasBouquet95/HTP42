@@ -16,7 +16,7 @@ import { CandidatesClient } from "@/app/admin/candidates/candidates-client";
 import { OpportunitiesClient } from "@/app/admin/opportunities/opportunities-client";
 import { PageHeader } from "@/components/page-header";
 import { PartnerMembers } from "./members-readonly";
-import { PartnerProjects } from "./projects-readonly";
+import { PartnerProjects, type ProjectTeamEntry } from "./projects-readonly";
 
 type LinkOpt = { id: string; code: string; name: string };
 type StaffingLite = { memberRecordIds: string[]; status: string; projectCode: string; projectName: string };
@@ -106,7 +106,9 @@ export function PartnerBusiness({
   projectTypes,
   projectStatuses,
   memberOpts,
+  team,
 }: {
+  team: ProjectTeamEntry[];
   projects: ProjectRecord[];
   clients: LinkOpt[];
   opportunities: OpportunityRecord[];
@@ -128,7 +130,7 @@ export function PartnerBusiness({
         ]}
       />
       {tab === "projects" ? (
-        <PartnerProjects projects={projects} clients={clients} />
+        <PartnerProjects projects={projects} clients={clients} team={team} />
       ) : (
         <OpportunitiesClient
           opportunities={opportunities}

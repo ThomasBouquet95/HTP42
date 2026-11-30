@@ -63,12 +63,14 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
       />
     );
   } else if (section === "business") {
-    const [projects, clients, opportunities, members] = await Promise.all([
+    const [projects, clients, opportunities, members, staffings] = await Promise.all([
       listProjects(),
       listClients(),
       listOpportunities(),
       listAllMembers(),
+      listAllStaffings(),
     ]);
+    const memberById = new Map(members.map((m) => [m.id, m]));
     body = (
       <PartnerBusiness
         projects={projects}
@@ -78,6 +80,24 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
         projectTypes={PROJECT_TYPES}
         projectStatuses={PROJECT_STATUSES}
         memberOpts={members.map((m) => ({ id: m.id, code: m.memberCode, name: m.fullName }))}
+        // Who is staffed on each project. Names, roles and dates only: rates,
+        // days and amounts stay on the admin side.
+        team={staffings.flatMap((s) =>
+          s.memberRecordIds.map((id) => {
+            const m = memberById.get(id);
+            return {
+              projectCode: s.projectCode,
+              memberId: id,
+              name: m?.fullName || m?.memberCode || "—",
+              photoUrl: m?.photo?.thumbUrl ?? m?.photo?.url ?? null,
+              role: s.roleInProject || "",
+              lead: s.projectRole === "Project Manager",
+              status: s.status || "",
+              startDate: s.startDate,
+              endDate: s.endDate,
+            };
+          }),
+        )}
       />
     );
   } else if (section === "finance") {
