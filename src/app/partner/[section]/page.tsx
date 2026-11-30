@@ -18,6 +18,12 @@ import { PartnerBusiness, PartnerFinance, PartnerNetwork } from "../partner-work
 
 export const dynamic = "force-dynamic";
 
+// Whose rate the Partner network page hides. Display rule only: nothing
+// changes in Airtable.
+function rateIsConfidential(m: { role: string; memberCode: string }): boolean {
+  return m.role === "Partner" || m.memberCode.trim().toUpperCase() === "BOUPA1";
+}
+
 // The Partner space has three parts, each its own URL so the sidebar can link
 // straight to it: Network (members + candidates), Business (projects +
 // opportunities) and Finance (empty for now).
@@ -42,7 +48,9 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
           ...m,
           internalNote: "",
           internalNotes: [],
-          dailyRate: null,
+          // Rates of partners and of the founder are confidential on this page:
+          // the figure is removed here and the page shows "Confidential".
+          dailyRate: rateIsConfidential(m) ? null : m.dailyRate,
           htp42DailyRate: null,
           bankAccountName: "",
           bankAccountAddress: "",
@@ -51,6 +59,7 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
           billingCompanyCountry: "",
           billingCompanyAddress: "",
         }))}
+        confidentialRateIds={members.filter(rateIsConfidential).map((m) => m.id)}
         staffings={staffings.map((s) => ({
           memberRecordIds: s.memberRecordIds,
           status: s.status,

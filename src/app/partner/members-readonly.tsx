@@ -27,13 +27,16 @@ type StaffingLite = {
 // glance, with search + filters, but no edit affordances and no financials.
 export function PartnerMembers({
   members,
+  confidentialRateIds,
   staffings,
   levels,
 }: {
+  confidentialRateIds: string[];
   members: MemberAdminRecord[];
   staffings: StaffingLite[];
   levels: readonly NetworkLevel[];
 }) {
+  const confidentialRate = useMemo(() => new Set(confidentialRateIds), [confidentialRateIds]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
@@ -76,7 +79,12 @@ export function PartnerMembers({
         return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability]
           .some((v) => v && v.toLowerCase().includes(q));
       })
-      .sort((a, b) => (a.fullName || a.memberCode).localeCompare(b.fullName || b.memberCode));
+      // Highest level first (Platinum → Guest), then by name.
+      .sort(
+        (a, b) =>
+          levels.indexOf(b.networkLevel || "Guest") - levels.indexOf(a.networkLevel || "Guest") ||
+          (a.fullName || a.memberCode).localeCompare(b.fullName || b.memberCode),
+      );
   }, [members, search, roleFilter, statusFilter, levelFilter, availFilter, countryFilter]);
 
   function toggle(id: string) {
@@ -188,6 +196,15 @@ export function PartnerMembers({
                           <Field label="Email" blur>{m.email || "—"}</Field>
                           <Field label="Phone" blur>{m.phone || "—"}</Field>
                           <Field label="Legal entity" blur>{m.legalEntity || "—"}</Field>
+                          <Field label="Rate" blur={!confidentialRate.has(m.id)}>
+                            {confidentialRate.has(m.id) ? (
+                              <span className="text-slate-500">Confidential</span>
+                            ) : m.dailyRate != null ? (
+                              `${m.dailyRate.toLocaleString("en-US")} ${m.currency || ""}/day`.trim()
+                            ) : (
+                              "—"
+                            )}
+                          </Field>
                           <Field label="Last availability check">{m.lastAvailabilityCheck || "—"}</Field>
                           <Field label="Availability note" className="sm:col-span-2">{m.availabilityComment || "—"}</Field>
                         </dl>

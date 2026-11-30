@@ -65,11 +65,13 @@ function Tabs<T extends string>({
 // Network: who is in the network (read-only) and who might join (editable).
 export function PartnerNetwork({
   members,
+  confidentialRateIds,
   staffings,
   levels,
   candidates,
   candidateStatuses,
 }: {
+  confidentialRateIds: string[];
   members: MemberAdminRecord[];
   staffings: StaffingLite[];
   levels: readonly NetworkLevel[];
@@ -89,7 +91,7 @@ export function PartnerNetwork({
         ]}
       />
       {tab === "members" ? (
-        <PartnerMembers members={members} staffings={staffings} levels={levels} />
+        <PartnerMembers members={members} confidentialRateIds={confidentialRateIds} staffings={staffings} levels={levels} />
       ) : (
         <CandidatesClient candidates={candidates} statuses={candidateStatuses} />
       )}
@@ -117,16 +119,16 @@ export function PartnerBusiness({
   projectStatuses: readonly ProjectStatus[];
   memberOpts: LinkOpt[];
 }) {
-  const [tab, setTab] = useState<"projects" | "opportunities">("projects");
+  const [tab, setTab] = useState<"projects" | "opportunities">("opportunities");
   return (
     <div className="space-y-4">
-      <PageHeader title="Business" subtitle="· projects and opportunities" className="!mb-0" />
+      <PageHeader title="Business" subtitle="· opportunities and projects" className="!mb-0" />
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "projects", label: "Projects", count: projects.length, readOnly: true },
           { key: "opportunities", label: "Opportunities", count: opportunities.length },
+          { key: "projects", label: "Projects", count: projects.length, readOnly: true },
         ]}
       />
       {tab === "projects" ? (
