@@ -17,6 +17,9 @@ import {
 import { extractInvoiceFromPdfBase64 } from "@/lib/invoice-extract";
 import { env } from "@/lib/env";
 import { postToSlack } from "@/lib/slack";
+import { sendMailViaGraph } from "@/lib/email";
+import { resolveEmail } from "@/lib/email-templates-server";
+import { generateTimesheetSummaryPdf } from "@/lib/timesheet-pdf";
 import { hasPdfSignature } from "@/lib/file-signatures";
 
 export const runtime = "nodejs";
@@ -249,18 +252,108 @@ export async function POST(request: Request) {
       chosenTimesheets.length > 0
         ? ` · ${chosenTimesheets.length} week${chosenTimesheets.length === 1 ? "" : "s"}, ${totalCoveredHours.toFixed(1)}h`
         : "";
-    // Notify finance on Slack (#payments) instead of email. The invoice PDF is
-    // already stored on the record; the Slack note links to it in the portal.
+    // Slack note for #payments (links to the record in the portal).
     const slackText =
       `*🧾 Invoice submitted* — ${member} · *${amountStr2}*\n` +
       `${staffing.staffingCode || project.projectCode}${project.projectName ? ` (${project.projectName})` : ""}${tsNote}` +
       `${comment ? `\n_${comment}_` : ""}\n→ ${env.appUrl}/admin/payments`;
     const posted = await postToSlack(env.slackChannels.payments, slackText);
+
+    // Email to the finance inbox, "Invoice from <member> for <staffing>", with
+    // the invoice PDF and (when weeks were selected) a timesheet summary PDF
+    // attached. The team follows submissions from this mailbox, so it is sent
+    // alongside the Slack note. Best-effort: a mail failure never loses the
+    // submission, it is recorded on the invoice instead.
+    let mail: { ok: boolean; error?: string } = { ok: false, error: "not sent" };
+    try {
+      const weekLabel = (t: ChosenTs) =>
+        t.endDate ? `Week of ${t.startDate} → ${t.endDate}` : `Week of ${t.startDate ?? "—"}`;
+      const coveredTimesheets =
+        chosenTimesheets.length > 0
+          ? {
+              text: `Covered timesheets (${chosenTimesheets.length}, total ${totalCoveredHours.toFixed(2)} h):\n${chosenTimesheets
+                .map((t) => `- ${weekLabel(t)} · ${t.timesheetCode} · ${t.totalHours.toFixed(2)} h`)
+                .join("\n")}`,
+              html: `<p><strong>Covered timesheets</strong> (${chosenTimesheets.length}, total <code>${totalCoveredHours.toFixed(2)} h</code>):</p><ul>${chosenTimesheets
+                .map((t) => `<li><strong>${weekLabel(t)}</strong> · ${t.timesheetCode} · <code>${t.totalHours.toFixed(2)} h</code></li>`)
+                .join("")}</ul><p>A detailed week-by-week breakdown is attached as a separate PDF.</p>`,
+            }
+          : { text: "", html: "" };
+      const resolved = await resolveEmail("invoice_submitted", {
+        member,
+        memberEmail: session.email || "",
+        staffingOrProject: staffing.staffingCode || project.projectCode,
+        staffingCode: staffing.staffingCode,
+        projectCode: project.projectCode,
+        projectName: project.projectName,
+        amount: amountStr2,
+        comment: comment || "—",
+        coveredTimesheets,
+        portalUrl: `${env.appUrl}/admin/payments`,
+      });
+      // The submitting member is copied on their own invoice, as before.
+      const ccList = [session.email, ...resolved.cc].filter((v): v is string => !!v);
+      const attachments: { filename: string; contentType: string; base64: string }[] = [
+        { filename, contentType: "application/pdf", base64 },
+      ];
+      if (chosenTimesheets.length > 0) {
+        try {
+          const tsPdf = await generateTimesheetSummaryPdf(
+            {
+              memberName: member,
+              memberCode: session.memberCode,
+              comment,
+              staffingCode: staffing.staffingCode,
+              projectCode: project.projectCode,
+              projectName: project.projectName,
+              subtitle: `Attached to the invoice submission from ${member} (${session.memberCode}).`,
+            },
+            chosenTimesheets.map((t) => ({
+              timesheetCode: t.timesheetCode,
+              staffingCode: t.staffingCode,
+              projectCode: t.projectCode,
+              projectName: t.projectName,
+              startDate: t.startDate,
+              endDate: t.endDate,
+              submissionDate: t.submissionDate,
+              totalHours: t.totalHours,
+              monday: t.monday,
+              tuesday: t.tuesday,
+              wednesday: t.wednesday,
+              thursday: t.thursday,
+              friday: t.friday,
+            })),
+          );
+          attachments.push({
+            filename: `timesheets-${staffing.staffingCode || project.projectCode}.pdf`,
+            contentType: "application/pdf",
+            base64: tsPdf.toString("base64"),
+          });
+        } catch (e) {
+          // The mail still goes out with the invoice and the inline listing.
+          console.error("Timesheet summary PDF generation failed:", e);
+        }
+      }
+      const sent = await sendMailViaGraph({
+        to: resolved.to,
+        cc: ccList,
+        from: resolved.from,
+        subject: resolved.subject,
+        textBody: resolved.textBody,
+        htmlBody: resolved.htmlBody,
+        attachments,
+        logLabel: resolved.name,
+      });
+      mail = sent.ok ? { ok: true } : { ok: false, error: sent.error };
+    } catch (e) {
+      console.error("invoice submission email failed:", e);
+      mail = { ok: false, error: e instanceof Error ? e.message : "email failed" };
+    }
     await markInvoiceEmail(
       invoiceId,
-      posted.ok
+      mail.ok
         ? { ok: true, sentAt: new Date().toISOString() }
-        : { ok: false, error: posted.error ?? "slack post failed" },
+        : { ok: false, error: `${mail.error ?? "email failed"}${posted.ok ? "" : " (Slack note also failed)"}` },
     );
   } catch (e) {
     // The PDF couldn't be attached or the email send threw. The record

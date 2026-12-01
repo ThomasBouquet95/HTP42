@@ -305,6 +305,11 @@ export const FIELDS = {
     // the meta API — see ensureCandidateOnePagerField.
     onePager: "One-Pager (HTP42)",
     onboardedMember: "Onboarded Member",
+    // Why a candidate was rejected, with who and when. Newer than the table:
+    // created lazily, see ensureCandidateRejectionFields.
+    rejectionReason: "Rejection Reason",
+    rejectedBy: "Rejected By",
+    rejectedAt: "Rejected At",
   },
   clientSurveys: {
     token: "Token",
@@ -9577,6 +9582,10 @@ export type CandidateRecord = {
   // Set once the candidate is onboarded: the resulting Network Member record id
   // (link) so the ATS can show "already a member" and avoid double-onboarding.
   onboardedMemberId: string;
+  // Set when the candidate is rejected; cleared if they are moved back.
+  rejectionReason: string;
+  rejectedBy: string;
+  rejectedAt: string | null;
 };
 
 // A single dated candidate note. `at` is the ISO creation timestamp.
@@ -9638,6 +9647,9 @@ function candidateFromRecord(r: AirtableRecord<FieldSet>): CandidateRecord {
     cv: firstAttachment(r, FIELDS.candidates.cv),
     onePager: firstAttachment(r, FIELDS.candidates.onePager),
     onboardedMemberId: firstLinkedId(r, FIELDS.candidates.onboardedMember),
+    rejectionReason: str(r, FIELDS.candidates.rejectionReason),
+    rejectedBy: str(r, FIELDS.candidates.rejectedBy),
+    rejectedAt: str(r, FIELDS.candidates.rejectedAt) || null,
   };
 }
 
@@ -9810,8 +9822,84 @@ export async function updateCandidate(recordId: string, input: CandidateInput): 
 // Inline status change from the board (drag / dropdown) without a full edit.
 export async function setCandidateStatus(recordId: string, status: CandidateStatus): Promise<void> {
   await ensureCandidatesSchema();
+  const fields: Record<string, unknown> = { [FIELDS.candidates.status]: status };
+  // Moving a candidate back out of Rejected clears the old reason.
+  if (status !== "Rejected" && (await candidateRejectionFieldsExist())) {
+    fields[FIELDS.candidates.rejectionReason] = "";
+    fields[FIELDS.candidates.rejectedBy] = "";
+    fields[FIELDS.candidates.rejectedAt] = "";
+  }
+  await base(TABLES.candidates).update([{ id: recordId, fields: fields as FieldSet }], { typecast: true });
+}
+
+export const MIN_REJECTION_REASON = 5;
+export const MAX_REJECTION_REASON = 2000;
+
+// The rejection fields are newer than the Candidates table: add them on first
+// use. `create: false` only reports whether they are there.
+let candidateRejectionFieldsReady = false;
+async function ensureCandidateRejectionFields(create = true): Promise<boolean> {
+  if (candidateRejectionFieldsReady) return true;
+  const headers = { Authorization: `Bearer ${env.airtablePat}`, "Content-Type": "application/json" };
+  const res = await fetch(`https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables`, {
+    headers,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    if (create) throw new Error("Could not read the Candidates table.");
+    return false;
+  }
+  const data = (await res.json()) as {
+    tables: Array<{ id: string; name: string; fields: Array<{ name: string }> }>;
+  };
+  const table = data.tables.find((t) => t.name === TABLES.candidates);
+  if (!table) {
+    if (create) throw new Error("Candidates table not found.");
+    return false;
+  }
+  const wanted = [
+    { name: FIELDS.candidates.rejectionReason, type: "multilineText", description: "Why the candidate was rejected (required when rejecting in the portal)." },
+    { name: FIELDS.candidates.rejectedBy, type: "singleLineText", description: "Who rejected the candidate in the portal." },
+    { name: FIELDS.candidates.rejectedAt, type: "singleLineText", description: "When the candidate was rejected (ISO timestamp)." },
+  ];
+  const missing = wanted.filter((w) => !table.fields.some((f) => f.name === w.name));
+  if (missing.length && !create) return false;
+  for (const field of missing) {
+    const made = await fetch(
+      `https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables/${table.id}/fields`,
+      { method: "POST", headers, body: JSON.stringify(field) },
+    );
+    if (!made.ok) throw new Error(`Could not create the "${field.name}" field.`);
+  }
+  candidateRejectionFieldsReady = true;
+  return true;
+}
+async function candidateRejectionFieldsExist(): Promise<boolean> {
+  try {
+    return await ensureCandidateRejectionFields(false);
+  } catch {
+    return false;
+  }
+}
+
+// Reject a candidate: the reason is mandatory and is saved with who and when.
+export async function rejectCandidate(recordId: string, reason: string, by: string): Promise<void> {
+  const clean = reason.trim().slice(0, MAX_REJECTION_REASON);
+  if (clean.length < MIN_REJECTION_REASON) throw new Error("A reason is required to reject a candidate.");
+  await ensureCandidatesSchema();
+  await ensureCandidateRejectionFields();
   await base(TABLES.candidates).update(
-    [{ id: recordId, fields: { [FIELDS.candidates.status]: status } as FieldSet }],
+    [
+      {
+        id: recordId,
+        fields: {
+          [FIELDS.candidates.status]: "Rejected",
+          [FIELDS.candidates.rejectionReason]: clean,
+          [FIELDS.candidates.rejectedBy]: by,
+          [FIELDS.candidates.rejectedAt]: new Date().toISOString(),
+        } as FieldSet,
+      },
+    ],
     { typecast: true },
   );
 }

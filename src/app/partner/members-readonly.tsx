@@ -6,6 +6,7 @@ import { SearchInput } from "@/components/search-input";
 import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
+import { searchMember, searchTerms } from "@/lib/member-search";
 import { SkillsEditor } from "@/components/skills-editor";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
@@ -67,26 +68,48 @@ export function PartnerMembers({
   }, [members]);
   const [countryFilter, setCountryFilter] = useState<string[]>([]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return members
-      .filter((m) => {
-        if (roleFilter.length && !roleFilter.includes(m.role)) return false;
-        if (statusFilter.length && !statusFilter.includes(m.status)) return false;
-        if (levelFilter.length && !levelFilter.includes(m.networkLevel || "Guest")) return false;
-        if (availFilter.length && !availFilter.includes(m.availabilityStatus || "No response")) return false;
-        if (countryFilter.length && !countryFilter.includes(m.country)) return false;
-        if (!q) return true;
-        return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability, ...m.skills]
-          .some((v) => v && v.toLowerCase().includes(q));
-      })
-      // Highest level first (Platinum → Guest), then by name.
-      .sort(
-        (a, b) =>
-          levels.indexOf(b.networkLevel || "Guest") - levels.indexOf(a.networkLevel || "Guest") ||
-          (a.fullName || a.memberCode).localeCompare(b.fullName || b.memberCode),
+  // Search looks at what people do, not only who they are: skills, title,
+  // description, current projects, legal entity. See lib/member-search.
+  const { filtered, reasons } = useMemo(() => {
+    const terms = searchTerms(search);
+    const reasons = new Map<string, { label: string; snippet: string }>();
+    const scores = new Map<string, number>();
+    const list = members.filter((m) => {
+      if (roleFilter.length && !roleFilter.includes(m.role)) return false;
+      if (statusFilter.length && !statusFilter.includes(m.status)) return false;
+      if (levelFilter.length && !levelFilter.includes(m.networkLevel || "Guest")) return false;
+      if (availFilter.length && !availFilter.includes(m.availabilityStatus || "No response")) return false;
+      if (countryFilter.length && !countryFilter.includes(m.country)) return false;
+      if (terms.length === 0) return true;
+      const projects = projectsByMember.get(m.id) ?? [];
+      const hit = searchMember(
+        [
+          { label: "", text: m.fullName, weight: 10 },
+          { label: "", text: m.memberCode, weight: 10 },
+          ...m.skills.map((s) => ({ label: "Skill", text: s, weight: 8 })),
+          { label: "Title", text: m.title, weight: 6 },
+          ...projects.map((p) => ({ label: "Project", text: `${p.code} ${p.name}`, weight: 4 })),
+          { label: "Description", text: m.introduction, weight: 3 },
+          { label: "Legal entity", text: m.legalEntity, weight: 2 },
+          { label: "Availability", text: `${m.availability} ${m.availabilityComment}`.trim(), weight: 2 },
+          { label: "", text: `${m.email} ${m.role} ${m.networkLevel} ${m.country}`, weight: 2 },
+        ],
+        terms,
       );
-  }, [members, search, roleFilter, statusFilter, levelFilter, availFilter, countryFilter]);
+      if (!hit) return false;
+      scores.set(m.id, hit.score);
+      if (hit.reason) reasons.set(m.id, hit.reason);
+      return true;
+    });
+    const byLevel = (a: MemberAdminRecord, b: MemberAdminRecord) =>
+      levels.indexOf(b.networkLevel || "Guest") - levels.indexOf(a.networkLevel || "Guest") ||
+      (a.fullName || a.memberCode).localeCompare(b.fullName || b.memberCode);
+    // Best match first while searching; otherwise highest level first.
+    list.sort((a, b) =>
+      terms.length ? (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || byLevel(a, b) : byLevel(a, b),
+    );
+    return { filtered: list, reasons };
+  }, [members, search, roleFilter, statusFilter, levelFilter, availFilter, countryFilter, projectsByMember, levels]);
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -103,7 +126,7 @@ export function PartnerMembers({
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search by name, code, email, country, skill…"
+          placeholder="Search by skill, expertise, description, name… e.g. biostatistics oncology"
           className="flex-1"
         />
         <span className="text-[11px] text-slate-500 sm:ml-2">{filtered.length} shown</span>
@@ -153,6 +176,11 @@ export function PartnerMembers({
                             <>
                               <span className="font-mono">{m.memberCode}</span>
                               {m.title ? ` · ${m.title}` : ""}
+                              {reasons.get(m.id) ? (
+                                <span className="mt-0.5 block truncate text-brand-700">
+                                  {reasons.get(m.id)!.label}: <span className="text-slate-600">{reasons.get(m.id)!.snippet}</span>
+                                </span>
+                              ) : null}
                             </>
                           }
                         />

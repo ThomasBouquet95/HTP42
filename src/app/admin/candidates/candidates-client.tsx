@@ -40,6 +40,8 @@ type FormState = {
   // notes as a dated list on the card.
   initialNote: string;
   status: string;
+  // Required when the status is Rejected.
+  rejectionReason: string;
 };
 
 const EMPTY: FormState = {
@@ -52,6 +54,7 @@ const EMPTY: FormState = {
   expertise: "",
   initialNote: "",
   status: "To Contact",
+  rejectionReason: "",
 };
 
 function fromRecord(c: CandidateRecord): FormState {
@@ -65,6 +68,7 @@ function fromRecord(c: CandidateRecord): FormState {
     expertise: c.expertise,
     initialNote: "",
     status: c.status,
+    rejectionReason: c.rejectionReason,
   };
 }
 
@@ -173,6 +177,10 @@ export function CandidatesClient({ candidates, statuses }: Props) {
       setError("A name is required.");
       return;
     }
+    if (form.status === "Rejected" && form.rejectionReason.trim().length < 5) {
+      setError("Please give a reason for rejecting this candidate.");
+      return;
+    }
     setSaving(true);
     try {
       const url = creating ? "/api/admin/candidates" : `/api/admin/candidates/${editing!.id}`;
@@ -197,21 +205,53 @@ export function CandidatesClient({ candidates, statuses }: Props) {
   }
 
   // ---- inline status move -------------------------------------------------
-  async function moveStatus(c: CandidateRecord, status: CandidateStatus) {
-    if (c.status === status) return;
+  // Rejecting always asks why first; the reason is saved on the candidate.
+  const [rejectTarget, setRejectTarget] = useState<CandidateRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
+
+  async function confirmReject() {
+    if (!rejectTarget) return;
+    if (rejectReason.trim().length < 5) {
+      setRejectError("Please give a reason (a few words at least).");
+      return;
+    }
+    setRejecting(true);
+    setRejectError(null);
+    const ok = await moveStatus(rejectTarget, "Rejected", rejectReason.trim());
+    setRejecting(false);
+    if (ok) {
+      setRejectTarget(null);
+      flash("ok", "Candidate rejected");
+    }
+  }
+
+  async function moveStatus(c: CandidateRecord, status: CandidateStatus, reason?: string): Promise<boolean> {
+    if (c.status === status && reason === undefined) return true;
+    if (status === "Rejected" && reason === undefined) {
+      setRejectReason(c.rejectionReason);
+      setRejectError(null);
+      setRejectTarget(c);
+      return false;
+    }
     try {
       const res = await fetch(`/api/admin/candidates/${c.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, reason }),
       });
       if (!res.ok) {
         const d = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(d.error ?? "Update failed.");
       }
       router.refresh();
+      return true;
     } catch (e) {
-      flash("error", e instanceof Error ? e.message : "Update failed.");
+      const msg = e instanceof Error ? e.message : "Update failed.";
+      if (status === "Rejected") setRejectError(msg);
+      else flash("error", msg);
+      return false;
     }
   }
 
@@ -498,6 +538,17 @@ export function CandidatesClient({ candidates, statuses }: Props) {
           <FormField label="Country" value={form.country} onChange={(v) => updateField("country", v)} />
           <FormField label="Source / referred by" value={form.source} onChange={(v) => updateField("source", v)} />
         </div>
+        {form.status === "Rejected" ? (
+          <div className="mt-3">
+            <FormTextarea
+              label="Reason for rejection (required)"
+              value={form.rejectionReason}
+              onChange={(v) => updateField("rejectionReason", v)}
+              rows={2}
+              placeholder="Why is this candidate not a fit?"
+            />
+          </div>
+        ) : null}
         <div className="mt-3">
           <FormTextarea label="Profile / expertise" value={form.expertise} onChange={(v) => updateField("expertise", v)} rows={3} />
         </div>
@@ -710,6 +761,36 @@ export function CandidatesClient({ candidates, statuses }: Props) {
         <p className="mt-1 text-[11px] text-slate-400">Dated automatically and added to the top of the list.</p>
       </Modal>
 
+      {/* ---- Reject: reason required ---- */}
+      <Modal
+        open={!!rejectTarget}
+        onClose={() => (rejecting ? undefined : setRejectTarget(null))}
+        title={`Reject ${rejectTarget?.fullName || "candidate"}`}
+        size="md"
+        footer={
+          <>
+            <Button tone="secondary" size="sm" onClick={() => setRejectTarget(null)} disabled={rejecting}>
+              Cancel
+            </Button>
+            <Button tone="danger" size="sm" onClick={confirmReject} disabled={rejecting || rejectReason.trim().length < 5}>
+              {rejecting ? "Saving…" : "Reject candidate"}
+            </Button>
+          </>
+        }
+      >
+        {rejectError ? (
+          <div className="mb-3 rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">{rejectError}</div>
+        ) : null}
+        <FormTextarea
+          label="Reason for rejection (required)"
+          value={rejectReason}
+          onChange={setRejectReason}
+          rows={3}
+          placeholder="Why is this candidate not a fit?"
+        />
+        <p className="mt-1 text-[11px] text-slate-400">Saved on the candidate with your name and today's date.</p>
+      </Modal>
+
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete candidate?"
@@ -788,6 +869,17 @@ function CandidateCard({
             ) : null}
           </span>
           {c.expertise ? <span className="mt-0.5 line-clamp-1 block text-[11px] text-slate-500">{c.expertise}</span> : null}
+          {c.status === "Rejected" ? (
+            <span className="mt-1 block rounded-md bg-rose-50 px-2 py-1 text-[11px] leading-snug text-rose-800">
+              <span className="font-medium">Reason: </span>
+              {c.rejectionReason || <span className="italic text-rose-600/80">not recorded</span>}
+              {c.rejectedBy || c.rejectedAt ? (
+                <span className="mt-0.5 block text-rose-600/80">
+                  {[c.rejectedBy, c.rejectedAt ? c.rejectedAt.slice(0, 10) : ""].filter(Boolean).join(" · ")}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
           {c.source || c.country ? (
             <span className="mt-0.5 block text-[11px] text-slate-400">
               {c.source ? `via ${c.source}` : ""}

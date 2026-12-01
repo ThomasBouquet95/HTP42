@@ -13,6 +13,8 @@ export const candidateSchema = z.object({
   source: z.string().max(300).default(""),
   expertise: z.string().max(5000).default(""),
   status: z.enum(CANDIDATE_STATUSES as [string, ...string[]]).default("To Contact"),
+  // Required when the status is Rejected (checked in the routes).
+  rejectionReason: z.string().max(2000).default(""),
 });
 
 // The collection POST also accepts an optional first note so a candidate can be
