@@ -254,7 +254,14 @@ export async function POST(request: Request) {
     const slackText =
       `*🧾 Invoice submitted* — ${member} · *${amountStr2}*\n` +
       `${staffing.staffingCode || project.projectCode}${project.projectName ? ` (${project.projectName})` : ""}${tsNote}` +
-      `${comment ? `\n_${comment}_` : ""}\n→ ${env.appUrl}/admin/payments`;
+      `${comment ? `\n_${comment}_` : ""}\n` +
+      // One-click downloads (admin sign-in required), so nobody has to dig the
+      // documents out of the portal.
+      `📎 <${env.appUrl}/admin/invoices/${invoiceId}/download/invoice|Download invoice>` +
+      (chosenTimesheets.length > 0
+        ? ` · <${env.appUrl}/admin/invoices/${invoiceId}/download/timesheets|Download timesheets (${chosenTimesheets.length} week${chosenTimesheets.length === 1 ? "" : "s"})>`
+        : "") +
+      `\n→ ${env.appUrl}/admin/payments`;
     const posted = await postToSlack(env.slackChannels.payments, slackText);
     await markInvoiceEmail(
       invoiceId,
