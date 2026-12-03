@@ -118,7 +118,15 @@ async function handlePaymentPaid(p: PaymentRecord): Promise<{ ok: boolean; error
     projectLabel ? `Project: ${projectLabel}` : "",
     clientLabel ? `Client: ${clientLabel}` : "",
     p.paymentDate ? `Date: ${p.paymentDate}` : "",
-    attachments.length > 0 ? "Invoice sent to Fulll + Qonto." : "_No invoice PDF to file with Fulll/Qonto._",
+    // Say what actually happened with the bookkeeping email, so the team can
+    // see in Slack that Fulll and Qonto got the invoice without being copied.
+    emailOk === true
+      ? "✅ Invoice emailed to Fulll + Qonto."
+      : emailOk === false
+        ? "⚠️ *Email to Fulll + Qonto failed* — use Resend on the payment."
+        : sources.length > 0
+          ? "⚠️ *Invoice PDF could not be read (over 3 MB or not a PDF)* — nothing sent to Fulll + Qonto."
+          : "_No invoice PDF on this payment — nothing sent to Fulll + Qonto._",
     `→ ${env.appUrl}/admin/payments`,
   ].filter(Boolean);
   const posted = await postToSlack(env.slackChannels.payments, parts.join("\n"));
