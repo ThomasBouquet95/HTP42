@@ -37,11 +37,22 @@ export const env = {
     };
   },
   // External bookkeeping intakes that must receive paid-payment invoice PDFs by
-  // email (Fulll + Qonto). No humans are copied on these. Overridable per env.
+  // email (Fulll + Qonto). Copies go only to bookkeepingCc below. Overridable per env.
   get bookkeepingInboxes() {
     const fulll = process.env.FULLL_INTAKE_EMAIL ?? "factures+cHEA-072a8f@m.fulll.io";
     const qonto = process.env.QONTO_RECEIPTS_EMAIL ?? "receipts-ukcbzgcdo9a6@inbox.qonto.com";
     return [fulll, qonto].map((a) => a.trim()).filter(Boolean);
+  },
+  // Who is copied on those bookkeeping emails. One address by decision (Thomas),
+  // so there is a human-visible trace that Fulll and Qonto were sent each
+  // invoice; no other team member is copied. Override with BOOKKEEPING_CC
+  // (comma-separated), or set it to an empty string to copy nobody.
+  get bookkeepingCc() {
+    const raw = process.env.BOOKKEEPING_CC ?? "thomas.bouquet@htp42.com";
+    return raw
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
   },
   get azure() {
     return {

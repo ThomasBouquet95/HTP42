@@ -6,7 +6,8 @@ import { postToSlack } from "./slack";
 
 // When a payment is marked Paid we do two independent things:
 //   1) EMAIL the invoice PDF to the external bookkeeping intakes (Fulll + Qonto)
-//      — important, they feed the accounting systems. NO humans are copied.
+//      — important, they feed the accounting systems. Only the address(es) in
+//      env.bookkeepingCc are copied (Thomas by default); no other team member.
 //   2) POST a recap to Slack (#payments) so the team has visibility without
 //      being emailed.
 // The recap also fires as a "resend invoice" for a payment that is not yet paid;
@@ -78,6 +79,7 @@ async function handlePaymentPaid(p: PaymentRecord): Promise<{ ok: boolean; error
   if (attachments.length > 0 && inboxes.length > 0) {
     const res = await sendMailViaGraph({
       to: inboxes,
+      cc: env.bookkeepingCc,
       subject: `${heading}: ${label} — ${amountLine}`,
       textBody: `${heading} in the HTP42 portal: ${label} (${amountLine}). Invoice attached for your records.`,
       attachments,
