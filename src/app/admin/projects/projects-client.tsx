@@ -206,6 +206,7 @@ export function ProjectsAdminClient({
   const [poFile, setPoFile] = useState<File | null>(null);
   const [poExtracting, setPoExtracting] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "error"; msg: string } | null>(null);
+  const [justCreated, setJustCreated] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 4000);
@@ -519,8 +520,8 @@ export function ProjectsAdminClient({
       // A new project's SOW / Purchase Order are uploaded after creation (they
       // need the record id). Read the created id once, then attach each held
       // file. Uploads are best-effort but surface a clear error if they fail.
+      const data = creating ? ((await res.json().catch(() => ({}))) as { id?: string }) : {};
       if (creating && (sowFile || poFile)) {
-        const data = (await res.json().catch(() => ({}))) as { id?: string };
         if (data.id) {
           if (sowFile) {
             const fd = new FormData();
@@ -547,6 +548,8 @@ export function ProjectsAdminClient({
       }
       closeModalNow();
       setToast({ kind: "ok", msg: creating ? "Project created" : "Project saved" });
+      // A new project: offer to set up its retribution straight away.
+      if (creating && data.id) setJustCreated({ id: data.id, name: form.projectName || form.projectCode });
       router.refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Save failed.";
@@ -763,6 +766,13 @@ export function ProjectsAdminClient({
                       className="px-2 py-1.5 text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      <Link
+                        href={`/admin/retribution/${p.id}`}
+                        title="Set up or open this project's retribution"
+                        className="mr-1 inline-flex rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700"
+                      >
+                        Retribution
+                      </Link>
                       <IconButton title="Edit project" onClick={() => openEdit(p)}>
                         <EditIcon />
                       </IconButton>
@@ -799,15 +809,17 @@ export function ProjectsAdminClient({
         footer={
           <>
             {!creating && editing ? (
-              <Button
-                tone="danger"
-                size="sm"
-                disabled={saving}
-                onClick={() => setDeleteTarget(editing)}
-                className="mr-auto"
-              >
-                Delete
-              </Button>
+              <>
+                <Button tone="danger" size="sm" disabled={saving} onClick={() => setDeleteTarget(editing)}>
+                  Delete
+                </Button>
+                <Link
+                  href={`/admin/retribution/${editing.id}`}
+                  className="mr-auto text-xs font-medium text-brand-700 hover:underline"
+                >
+                  Set up retribution →
+                </Link>
+              </>
             ) : null}
             <Button tone="secondary" size="sm" onClick={closeModal} disabled={saving}>
               Cancel
@@ -1148,6 +1160,32 @@ export function ProjectsAdminClient({
         onCancel={() => setShowDiscard(false)}
         onConfirm={closeModalNow}
       />
+
+      <Modal
+        open={!!justCreated}
+        onClose={() => setJustCreated(null)}
+        title="Project created"
+        size="sm"
+        footer={
+          <>
+            <Button tone="secondary" size="sm" onClick={() => setJustCreated(null)}>
+              Later
+            </Button>
+            <Link
+              href={`/admin/retribution/${justCreated?.id ?? ""}`}
+              className="inline-flex items-center rounded-md bg-brand-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-brand-700"
+            >
+              Set up retribution
+            </Link>
+          </>
+        }
+      >
+        <p className="text-xs leading-relaxed text-slate-600">
+          <strong className="text-slate-900">{justCreated?.name}</strong> is created. Set up its retribution now to see the
+          projected margin and assign the selling, relationship and sourcing shares. Add the staffing first if you want the
+          expert cost included.
+        </p>
+      </Modal>
 
       {toast ? (
         <div

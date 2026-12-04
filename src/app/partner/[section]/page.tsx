@@ -14,6 +14,7 @@ import {
   listOpportunities,
   listProjects,
 } from "@/lib/airtable";
+import { loadRetributionData, personalRetribution } from "@/lib/retribution-server";
 import { PartnerBusiness, PartnerFinance, PartnerNetwork } from "../partner-workspace";
 
 export const dynamic = "force-dynamic";
@@ -114,7 +115,9 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
       />
     );
   } else if (section === "finance") {
-    body = <PartnerFinance />;
+    // Only this person's own lines leave the server.
+    const retribution = await loadRetributionData();
+    body = <PartnerFinance lines={personalRetribution(retribution, session.sub)} />;
   } else {
     notFound();
   }

@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import {
+  addMonthsIso,
+  allocationError,
+  computeProject,
+  computeReferral,
+  feePerDay,
+  fractionBefore,
+  HTP42,
+  normalizeAllocations,
+  UNASSIGNED,
+  type ExpertInput,
+} from "./retribution-model";
+
+const expert = (o: Partial<ExpertInput> = {}): ExpertInput => ({
+  staffingId: "s1",
+  memberId: "m1",
+  expertRateEur: 1000,
+  clientRateEur: 1500,
+  daysPlanned: 100,
+  daysWorked: 20,
+  plannedSourcingFraction: 1,
+  workedDaysInSourcingWindow: 20,
+  firstEngagement: false,
+  ...o,
+});
+const amountOf = (lines: { share: string; recipient: string; amount: number }[], share: string, recipient: string) =>
+  lines.filter((l) => l.share === share && l.recipient === recipient).reduce((s, l) => s + l.amount, 0);
+
+describe("HTP42 fee", () => {
+  it("is 5% of the expert price with a floor of 100 per day", () => {
+    expect(feePerDay(1000)).toBe(100); // 5% = 50, floor applies
+    expect(feePerDay(3000)).toBe(150);
+  });
+});
+
+describe("time & material", () => {
+  const setup = {
+    shares: {
+      selling: [{ memberId: "A", pct: 100 }],
+      relationship: [{ memberId: "B", pct: 100 }],
+      sourcing: [{ memberId: "C", pct: 100 }],
+    },
+  };
+  it("splits the additional margin 50 / 25 / 25", () => {
+    // per day: 1500 client - 1000 expert - 100 fee = 400 margin; 100 days = 40,000
+    const r = computeProject({ kind: "tm", contractEur: null, experts: [expert()] }, setup);
+    expect(r.projected.price).toBe(150000);
+    expect(r.projected.expertCost).toBe(100000);
+    expect(r.projected.fee).toBe(10000);
+    expect(r.projected.margin).toBe(40000);
+    expect(amountOf(r.projected.lines, "selling", "A")).toBe(20000);
+    expect(amountOf(r.projected.lines, "relationship", "B")).toBe(10000);
+    expect(amountOf(r.projected.lines, "sourcing", "C")).toBe(10000);
+    // earned on the 20 days worked
+    expect(r.earned.margin).toBe(8000);
+    expect(amountOf(r.earned.lines, "selling", "A")).toBe(4000);
+  });
+  it("sends the sourcing share to HTP42 after the 12-month window", () => {
+    const r = computeProject(
+      { kind: "tm", contractEur: null, experts: [expert({ plannedSourcingFraction: 0.25, workedDaysInSourcingWindow: 0 })] },
+      setup,
+    );
+    expect(amountOf(r.projected.lines, "sourcing", "C")).toBe(2500);
+    expect(amountOf(r.projected.lines, "sourcing", HTP42)).toBe(7500);
+    expect(amountOf(r.earned.lines, "sourcing", "C")).toBe(0);
+    expect(amountOf(r.earned.lines, "sourcing", HTP42)).toBe(2000);
+  });
+  it("divides a share between several people and flags unassigned shares", () => {
+    const r = computeProject(
+      { kind: "tm", contractEur: null, experts: [expert()] },
+      { shares: { selling: [{ memberId: "A", pct: 60 }, { memberId: "D", pct: 40 }] } },
+    );
+    expect(amountOf(r.projected.lines, "selling", "A")).toBe(12000);
+    expect(amountOf(r.projected.lines, "selling", "D")).toBe(8000);
+    expect(amountOf(r.projected.lines, "relationship", UNASSIGNED)).toBe(10000);
+    expect(r.warnings.join(" ")).toMatch(/nobody assigned/);
+  });
+  it("uses a per-expert sourcing person when one is set", () => {
+    const r = computeProject(
+      { kind: "tm", contractEur: null, experts: [expert(), expert({ staffingId: "s2", memberId: "m2" })] },
+      { shares: setup.shares, sourcingByStaffing: { s2: [{ memberId: "Z", pct: 100 }] } },
+    );
+    expect(amountOf(r.projected.lines, "sourcing", "C")).toBe(10000);
+    expect(amountOf(r.projected.lines, "sourcing", "Z")).toBe(10000);
+  });
+  it("shares nothing when the margin is negative, and warns about a missing client rate", () => {
+    const loss = computeProject({ kind: "tm", contractEur: null, experts: [expert({ clientRateEur: 1050 })] }, setup);
+    expect(loss.projected.margin).toBe(-5000);
+    expect(loss.projected.lines).toEqual([]);
+    const missing = computeProject({ kind: "tm", contractEur: null, experts: [expert({ clientRateEur: null })] }, setup);
+    expect(missing.warnings.join(" ")).toMatch(/no client day rate/);
+  });
+  it("counts a new expert's first day as an entry fee outside the split", () => {
+    const r = computeProject({ kind: "tm", contractEur: null, experts: [expert({ firstEngagement: true })] }, setup);
+    expect(r.projected.entryFee).toBe(1000);
+    expect(r.projected.margin).toBe(40000);
+  });
+});
+
+describe("fixed price", () => {
+  const setup = {
+    shares: {
+      selling: [{ memberId: "A", pct: 100 }],
+      relationship: [{ memberId: "B", pct: 100 }],
+      delivery: [{ memberId: "E", pct: 100 }],
+      sourcing: [{ memberId: "C", pct: 100 }],
+    },
+  };
+  it("splits 40 / 20 / 30 / 10 and earns in proportion to the days worked", () => {
+    // contract 200,000; cost 100 x 1000 = 100,000; fee 10,000; margin 90,000
+    const r = computeProject({ kind: "fixed", contractEur: 200000, experts: [expert()] }, setup);
+    expect(r.projected.margin).toBe(90000);
+    expect(amountOf(r.projected.lines, "selling", "A")).toBe(36000);
+    expect(amountOf(r.projected.lines, "relationship", "B")).toBe(18000);
+    expect(amountOf(r.projected.lines, "delivery", "E")).toBe(27000);
+    expect(amountOf(r.projected.lines, "sourcing", "C")).toBe(9000);
+    // 20 of 100 days worked: price 40,000 - cost 20,000 - fee 2,000 = 18,000
+    expect(r.earned.price).toBe(40000);
+    expect(r.earned.margin).toBe(18000);
+    expect(amountOf(r.earned.lines, "delivery", "E")).toBe(5400);
+  });
+});
+
+describe("referral agreements", () => {
+  it("splits the fee 40 / 20 / 40", () => {
+    const r = computeReferral(10000, {
+      sourcing: [{ memberId: "A", pct: 100 }],
+      selling: [{ memberId: "B", pct: 50 }, { memberId: "C", pct: 50 }],
+    });
+    expect(r.htp42).toBe(2000);
+    expect(amountOf(r.lines, "sourcing", "A")).toBe(4000);
+    expect(amountOf(r.lines, "selling", "B")).toBe(2000);
+    expect(amountOf(r.lines, "selling", "C")).toBe(2000);
+  });
+});
+
+describe("allocations", () => {
+  it("normalises to 100 and keeps at most three people", () => {
+    const n = normalizeAllocations([
+      { memberId: "A", pct: 1 },
+      { memberId: "B", pct: 1 },
+      { memberId: "A", pct: 5 },
+      { memberId: "C", pct: 2 },
+      { memberId: "D", pct: 9 },
+    ]);
+    expect(n.map((a) => a.memberId)).toEqual(["A", "B", "C"]);
+    expect(n.reduce((s, a) => s + a.pct, 0)).toBeCloseTo(100);
+  });
+  it("explains what is wrong with a typed split", () => {
+    expect(allocationError([{ memberId: "A", pct: 100 }])).toBeNull();
+    expect(allocationError([{ memberId: "A", pct: 60 }, { memberId: "B", pct: 30 }])).toMatch(/90%/);
+    expect(allocationError([{ memberId: "A", pct: 50 }, { memberId: "A", pct: 50 }])).toMatch(/twice/);
+    expect(allocationError([{ memberId: "", pct: 100 }])).toMatch(/Choose a person/);
+  });
+});
+
+describe("sourcing window", () => {
+  it("adds months and measures the part of a staffing inside the window", () => {
+    expect(addMonthsIso("2027-01-15", 12)).toBe("2028-01-15");
+    expect(fractionBefore("2027-01-01", "2027-12-31", "2028-01-01")).toBe(1);
+    expect(fractionBefore("2028-02-01", "2028-06-30", "2028-01-01")).toBe(0);
+    expect(fractionBefore("2027-01-01", "2027-01-10", "2027-01-06")).toBeCloseTo(0.5);
+    expect(fractionBefore(null, null, "2027-01-06")).toBe(1);
+  });
+});

@@ -9,8 +9,17 @@ import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { Badge } from "@/components/badge";
 import { EditIcon, IconButton } from "@/components/admin-icons";
 import { CLIENT_KINDS, type ClientKind, type ClientRecord } from "@/lib/airtable";
+import type { PersonOpt } from "@/components/retribution/allocation-editor";
+import type { ClientStructure } from "@/lib/retribution-store";
+import { AccountStructureModal, type ClientProject } from "./account-structure";
 
-type Props = { clients: ClientRecord[] };
+type Props = {
+  clients: ClientRecord[];
+  // Ownership and departments per client id, with that client's projects.
+  accounts: Record<string, { structure: ClientStructure; projects: ClientProject[] }>;
+  people: PersonOpt[];
+  canEdit: boolean;
+};
 
 type FormState = {
   clientCode: string;
@@ -50,7 +59,7 @@ function fromRecord(c: ClientRecord): FormState {
   };
 }
 
-export function ClientsAdminClient({ clients }: Props) {
+export function ClientsAdminClient({ clients, accounts, people, canEdit }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
@@ -69,6 +78,8 @@ export function ClientsAdminClient({ clients }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ClientRecord | null>(null);
+  const [accountFor, setAccountFor] = useState<ClientRecord | null>(null);
+  const personName = (id: string) => people.find((p) => p.id === id)?.name ?? "Unknown";
   const [deleting, setDeleting] = useState(false);
 
   const dirty = useMemo(
@@ -270,13 +281,14 @@ export function ClientsAdminClient({ clients }: Props) {
               <th className="text-left px-2 py-1.5 font-medium hidden md:table-cell">Country</th>
               <th className="text-left px-2 py-1.5 font-medium hidden lg:table-cell">Key contact</th>
               <th className="text-left px-2 py-1.5 font-medium">DES</th>
+              <th className="text-left px-2 py-1.5 font-medium hidden sm:table-cell">Owner</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="text-center text-slate-500 py-10">
+                <td colSpan={9} className="text-center text-slate-500 py-10">
                   No clients match these filters.
                 </td>
               </tr>
@@ -302,7 +314,34 @@ export function ClientsAdminClient({ clients }: Props) {
                       </div>
                     ) : null}
                   </td>
-                  <td className="px-2 py-1.5 text-right">
+                  <td className="px-2 py-1.5 hidden sm:table-cell">
+                    <button
+                      type="button"
+                      onClick={() => setAccountFor(c)}
+                      title="Owner, departments and project assignment"
+                      className="block w-full truncate text-left hover:text-brand-700"
+                    >
+                      {accounts[c.id]?.structure.ownerId ? (
+                        <span className="demo-blur">{personName(accounts[c.id].structure.ownerId)}</span>
+                      ) : (
+                        <span className="text-brand-700">Set owner</span>
+                      )}
+                      {accounts[c.id]?.structure.departments.length ? (
+                        <span className="block truncate text-[11px] text-slate-500">
+                          {accounts[c.id].structure.departments.length} department
+                          {accounts[c.id].structure.departments.length === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
+                    </button>
+                  </td>
+                  <td className="px-2 py-1.5 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setAccountFor(c)}
+                      className="mr-1 rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700 sm:hidden"
+                    >
+                      Owner
+                    </button>
                     <IconButton title="Edit" onClick={() => openEdit(c)}>
                       <EditIcon />
                     </IconButton>
@@ -415,6 +454,18 @@ export function ClientsAdminClient({ clients }: Props) {
           <div className="mt-3 rounded-md bg-red-50 text-red-700 p-2.5 text-xs">{error}</div>
         ) : null}
       </Modal>
+
+      {accountFor ? (
+        <AccountStructureModal
+          key={accountFor.id}
+          client={{ id: accountFor.id, code: accountFor.clientCode, name: accountFor.clientName }}
+          structure={accounts[accountFor.id]?.structure ?? { ownerId: "", departments: [] }}
+          projects={accounts[accountFor.id]?.projects ?? []}
+          people={people}
+          canEdit={canEdit}
+          onClose={() => setAccountFor(null)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={!!deleteTarget}

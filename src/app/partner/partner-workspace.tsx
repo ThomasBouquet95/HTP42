@@ -15,6 +15,9 @@ import type {
 import { CandidatesClient } from "@/app/admin/candidates/candidates-client";
 import { OpportunitiesClient } from "@/app/admin/opportunities/opportunities-client";
 import { PageHeader } from "@/components/page-header";
+import { DataTable, Td, Th, Tr } from "@/components/data-table";
+import { REFERRAL_LABELS, SHARE_LABELS } from "@/lib/retribution-model";
+import type { PersonalLine } from "@/lib/retribution-server";
 import { PartnerMembers } from "./members-readonly";
 import { PartnerProjects, type ProjectTeamEntry } from "./projects-readonly";
 
@@ -147,17 +150,79 @@ export function PartnerBusiness({
   );
 }
 
-// Finance: reserved; nothing to show yet.
-export function PartnerFinance() {
+// Finance: the signed-in partner's own retribution. Only their amounts are
+// sent to the page: no other partner's share, expert cost or HTP42 fee.
+export function PartnerFinance({ lines }: { lines: PersonalLine[] }) {
+  const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
+  const projected = lines.reduce((s, l) => s + l.projected, 0);
+  const earned = lines.reduce((s, l) => s + l.earned, 0);
+  const roleName = (share: string, kind: PersonalLine["kind"]) =>
+    kind === "referral"
+      ? REFERRAL_LABELS[share as keyof typeof REFERRAL_LABELS] ?? share
+      : SHARE_LABELS[share as keyof typeof SHARE_LABELS] ?? share;
   return (
     <div className="space-y-4">
-      <PageHeader title="Finance" className="!mb-0" />
-      <div className="rounded-lg border border-dashed border-slate-300 px-6 py-16 text-center">
-        <p className="text-sm font-medium text-slate-700">Nothing here yet</p>
-        <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
-          Partner finance views will appear in this section.
-        </p>
+      <PageHeader title="Finance" subtitle="· your retribution" className="!mb-0" />
+      <div className="grid divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {[
+          ["Projected", eur(projected), "Over the full length of your projects"],
+          ["Earned to date", eur(earned), "On approved timesheet days and referral fees received"],
+          ["Still to earn", eur(Math.max(0, projected - earned)), `${lines.length} project${lines.length === 1 ? "" : "s"} and referrals`],
+        ].map(([label, value, sub]) => (
+          <div key={label} className="px-4 py-3">
+            <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</div>
+            <div className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-slate-900">{value}</div>
+            <div className="text-[11px] text-slate-500">{sub}</div>
+          </div>
+        ))}
       </div>
+      {lines.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-slate-300 px-6 py-14 text-center">
+          <p className="text-sm font-medium text-slate-700">No retribution yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
+            Projects and referrals where you have a share will appear here once their retribution is set up.
+          </p>
+        </div>
+      ) : (
+        <DataTable minWidth={560}>
+          <thead>
+            <tr>
+              <Th>Project</Th>
+              <Th className="hidden md:table-cell">Client</Th>
+              <Th>Your role</Th>
+              <Th align="right">Projected</Th>
+              <Th align="right">Earned to date</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <Tr key={`${l.kind}-${l.id}`}>
+                <Td className="w-full max-w-0">
+                  <span className="block truncate font-medium text-slate-900">{l.name || l.code}</span>
+                  <span className="block truncate text-[11px] text-slate-500">
+                    {[l.kind === "project" ? l.code : "Referral agreement", l.kind === "project" ? l.type : "", l.status].filter(Boolean).join(" · ")}
+                  </span>
+                </Td>
+                <Td className="hidden md:table-cell"><span className="block max-w-[10rem] truncate">{l.client || "—"}</span></Td>
+                <Td>
+                  {l.roles.map((r) => (
+                    <span key={r.share} className="block whitespace-nowrap">
+                      {roleName(r.share, l.kind)}
+                      {l.roles.length > 1 ? <span className="ml-1.5 tabular-nums text-slate-400">{eur(r.projected)}</span> : null}
+                    </span>
+                  ))}
+                </Td>
+                <Td align="right" className="whitespace-nowrap tabular-nums">{eur(l.projected)}</Td>
+                <Td align="right" className="whitespace-nowrap tabular-nums text-slate-500">{eur(l.earned)}</Td>
+              </Tr>
+            ))}
+          </tbody>
+        </DataTable>
+      )}
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        Amounts are in EUR and follow the 2027 incentive model. Projected uses the days allocated on each project; earned uses
+        the days on approved timesheets. The sourcing share of an expert runs for 12 months from their first engagement.
+      </p>
     </div>
   );
 }
