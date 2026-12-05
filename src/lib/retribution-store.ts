@@ -44,18 +44,37 @@ const dataUrl = () => `${apiRoot()}/v0/${env.airtableBaseId}/${encodeURIComponen
 const authHeaders = () => ({ Authorization: `Bearer ${env.airtablePat}` });
 const jsonHeaders = () => ({ ...authHeaders(), "Content-Type": "application/json" });
 
+// Airtable allows five requests a second per base and answers 429 beyond that.
+// Wait and try again a few times, as the Airtable SDK does for the other tables.
+async function af(url: string | URL, init?: RequestInit): Promise<Response> {
+  let res = await fetch(url, { ...init, cache: "no-store" });
+  for (let attempt = 1; res.status === 429 && attempt <= 4; attempt++) {
+    await new Promise((r) => setTimeout(r, 400 * attempt));
+    res = await fetch(url, { ...init, cache: "no-store" });
+  }
+  return res;
+}
+
+// Airtable's answer when the table does not exist yet (nothing saved so far).
+async function isMissingTable(res: Response): Promise<boolean> {
+  if (res.status === 404) return true;
+  if (res.status !== 403 && res.status !== 422) return false;
+  const text = await res.clone().text().catch(() => "");
+  return /TABLE_NOT_FOUND|MODEL_NOT_FOUND|NOT_FOUND/.test(text);
+}
+
 let tableReady = false;
 async function ensureTable(): Promise<boolean> {
   if (tableReady) return true;
   try {
-    const res = await fetch(metaTablesUrl(), { headers: authHeaders(), cache: "no-store" });
+    const res = await af(metaTablesUrl(), { headers: authHeaders() });
     if (!res.ok) return false;
     const data = (await res.json()) as { tables?: Array<{ name: string }> };
     if ((data.tables ?? []).some((t) => t.name === TABLE)) {
       tableReady = true;
       return true;
     }
-    const create = await fetch(metaTablesUrl(), {
+    const create = await af(metaTablesUrl(), {
       method: "POST",
       headers: jsonHeaders(),
       body: JSON.stringify({
@@ -82,14 +101,20 @@ async function ensureTable(): Promise<boolean> {
 
 type Rec = { id: string; fields: Record<string, unknown> };
 
+// Every stored document. Returns [] only when the table does not exist yet;
+// any other failure throws, so a failed read is never mistaken for "nothing
+// saved" (which would let a later save overwrite real data).
 async function fetchAll(): Promise<Rec[]> {
   const out: Rec[] = [];
   let offset: string | undefined;
   do {
     const url = new URL(dataUrl());
     if (offset) url.searchParams.set("offset", offset);
-    const res = await fetch(url, { headers: authHeaders(), cache: "no-store" });
-    if (!res.ok) throw new Error(`Could not read the retribution setup (${res.status}).`);
+    const res = await af(url, { headers: authHeaders() });
+    if (!res.ok) {
+      if (!offset && (await isMissingTable(res))) return [];
+      throw new Error(`Could not read the retribution set-up (${res.status}).`);
+    }
     const data = (await res.json()) as { records: Rec[]; offset?: string };
     out.push(...data.records);
     offset = data.offset;
@@ -118,19 +143,42 @@ function asShares<K extends string>(v: unknown): Partial<Record<K, Allocation[]>
   return out;
 }
 
+function parseProjectSetup(data: Record<string, unknown>): ProjectSetup {
+  const rates: Record<string, number> = {};
+  for (const [k, v] of Object.entries((data.clientRates as Record<string, unknown>) ?? {})) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) rates[k] = n;
+  }
+  const bySt: Record<string, Allocation[]> = {};
+  for (const [k, v] of Object.entries((data.sourcingByStaffing as Record<string, unknown>) ?? {})) {
+    const a = asAllocations(v);
+    if (a.length) bySt[k] = a;
+  }
+  return {
+    departmentId: String(data.departmentId ?? "") || undefined,
+    shares: asShares(data.shares),
+    sourcingByStaffing: bySt,
+    clientRates: rates,
+  };
+}
+
 export async function loadRetributionStore(): Promise<RetributionStore> {
   const store: RetributionStore = { clients: new Map(), projects: new Map(), referrals: [] };
-  if (!(await ensureTable())) return store;
+  const seen = new Set<string>();
   for (const r of await fetchAll()) {
     const key = String(r.fields[F.key] ?? "");
     const sep = key.indexOf(":");
-    if (sep < 0) continue;
+    // One document per key: if a duplicate row ever exists, the first wins,
+    // which is also the row a save updates.
+    if (sep < 0 || seen.has(key)) continue;
+    seen.add(key);
     const kind = key.slice(0, sep);
     const id = key.slice(sep + 1);
     let data: Record<string, unknown>;
     try {
       data = JSON.parse(String(r.fields[F.data] ?? "{}")) as Record<string, unknown>;
     } catch {
+      console.error(`Retribution Setup: unreadable JSON in ${key}`);
       continue;
     }
     if (kind === "client") {
@@ -143,22 +191,7 @@ export async function loadRetributionStore(): Promise<RetributionStore> {
           : [],
       });
     } else if (kind === "project") {
-      const rates: Record<string, number> = {};
-      for (const [k, v] of Object.entries((data.clientRates as Record<string, unknown>) ?? {})) {
-        const n = Number(v);
-        if (Number.isFinite(n) && n > 0) rates[k] = n;
-      }
-      const bySt: Record<string, Allocation[]> = {};
-      for (const [k, v] of Object.entries((data.sourcingByStaffing as Record<string, unknown>) ?? {})) {
-        const a = asAllocations(v);
-        if (a.length) bySt[k] = a;
-      }
-      store.projects.set(id, {
-        departmentId: String(data.departmentId ?? "") || undefined,
-        shares: asShares(data.shares),
-        sourcingByStaffing: bySt,
-        clientRates: rates,
-      });
+      store.projects.set(id, parseProjectSetup(data));
     } else if (kind === "referral") {
       store.referrals.push({
         id,
@@ -177,19 +210,35 @@ export async function loadRetributionStore(): Promise<RetributionStore> {
   return store;
 }
 
-async function findRecordId(key: string): Promise<string | null> {
+// The row for a key, or null when there is none. Throws when the lookup itself
+// fails: treating a failed lookup as "no row" would create a duplicate.
+async function findRecord(key: string): Promise<Rec | null> {
   const url = new URL(dataUrl());
   url.searchParams.set("filterByFormula", `{${F.key}} = '${key.replace(/'/g, "")}'`);
   url.searchParams.set("maxRecords", "1");
-  const res = await fetch(url, { headers: authHeaders(), cache: "no-store" });
-  if (!res.ok) return null;
-  const data = (await res.json()) as { records: { id: string }[] };
-  return data.records[0]?.id ?? null;
+  const res = await af(url, { headers: authHeaders() });
+  if (!res.ok) {
+    if (await isMissingTable(res)) return null;
+    throw new Error(`Could not read the retribution set-up (${res.status}).`);
+  }
+  const data = (await res.json()) as { records: Rec[] };
+  return data.records[0] ?? null;
+}
+
+// One project's saved set-up, read on its own (for a change to a single field).
+export async function getProjectSetup(projectId: string): Promise<ProjectSetup | null> {
+  const rec = await findRecord(`project:${projectId}`);
+  if (!rec) return null;
+  try {
+    return parseProjectSetup(JSON.parse(String(rec.fields[F.data] ?? "{}")) as Record<string, unknown>);
+  } catch {
+    throw new Error("The saved set-up for this project could not be read.");
+  }
 }
 
 async function upsert(key: string, data: unknown, by: string): Promise<void> {
   if (!(await ensureTable())) throw new Error("Could not prepare the retribution setup table.");
-  const id = await findRecordId(key);
+  const id = (await findRecord(key))?.id ?? null;
   const body = JSON.stringify({
     fields: {
       [F.key]: key,
@@ -200,16 +249,15 @@ async function upsert(key: string, data: unknown, by: string): Promise<void> {
     },
   });
   const res = id
-    ? await fetch(`${dataUrl()}/${id}`, { method: "PATCH", headers: jsonHeaders(), body })
-    : await fetch(dataUrl(), { method: "POST", headers: jsonHeaders(), body });
+    ? await af(`${dataUrl()}/${id}`, { method: "PATCH", headers: jsonHeaders(), body })
+    : await af(dataUrl(), { method: "POST", headers: jsonHeaders(), body });
   if (!res.ok) throw new Error(`Could not save (${res.status}). ${await res.text().catch(() => "")}`);
 }
 
 async function remove(key: string): Promise<void> {
-  if (!(await ensureTable())) return;
-  const id = await findRecordId(key);
+  const id = (await findRecord(key))?.id ?? null;
   if (!id) return;
-  const res = await fetch(`${dataUrl()}/${id}`, { method: "DELETE", headers: authHeaders() });
+  const res = await af(`${dataUrl()}/${id}`, { method: "DELETE", headers: authHeaders() });
   if (!res.ok) throw new Error(`Could not delete (${res.status}).`);
 }
 

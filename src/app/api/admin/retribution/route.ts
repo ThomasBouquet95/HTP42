@@ -6,7 +6,7 @@ import { allocationError, normalizeAllocations, type Allocation } from "@/lib/re
 import {
   deleteProjectSetup,
   deleteReferral,
-  loadRetributionStore,
+  getProjectSetup,
   saveClientStructure,
   saveProjectSetup,
   saveReferral,
@@ -107,7 +107,9 @@ export async function POST(request: Request) {
     } else if (d.action === "project-clear") {
       await deleteProjectSetup(d.projectId);
     } else if (d.action === "project-department") {
-      const current = (await loadRetributionStore()).projects.get(d.projectId) ?? { shares: {} };
+      // Read this project's own document (throws if the read fails), so the
+      // shares already saved are carried over untouched.
+      const current = (await getProjectSetup(d.projectId)) ?? { shares: {} };
       await saveProjectSetup(d.projectId, { ...current, departmentId: d.departmentId || undefined }, by);
     } else if (d.action === "client") {
       if (new Set(d.departments.map((x) => x.name.toLowerCase())).size !== d.departments.length) {

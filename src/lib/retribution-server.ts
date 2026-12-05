@@ -98,6 +98,8 @@ export type RetributionData = {
   people: PersonOpt[];
 };
 
+const codeKey = (code: string) => code.trim().toUpperCase();
+
 const addDays = (iso: string, n: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -113,7 +115,9 @@ export async function loadRetributionData(): Promise<RetributionData> {
 
   const memberById = new Map(members.map((m) => [m.id, m]));
   const clientById = new Map(clients.map((c) => [c.id, c]));
-  const projectByCode = new Map(projects.map((p) => [p.projectCode, p]));
+  // Staffings point at a project by its code; match loosely (case, spaces) as
+  // the rest of the portal does.
+  const projectByCode = new Map(projects.map((p) => [codeKey(p.projectCode), p]));
 
   // Each expert's first engagement with HTP42, across every project.
   const firstStart = new Map<string, { date: string; staffingId: string }>();
@@ -139,7 +143,7 @@ export async function loadRetributionData(): Promise<RetributionData> {
 
   const staffingsByProject = new Map<string, typeof staffings>();
   for (const s of staffings) {
-    const p = projectByCode.get(s.projectCode);
+    const p = projectByCode.get(codeKey(s.projectCode));
     if (!p) continue;
     const list = staffingsByProject.get(p.id) ?? [];
     list.push(s);
@@ -227,7 +231,20 @@ export async function loadRetributionData(): Promise<RetributionData> {
     };
   });
 
-  const clientViews: ClientView[] = clients.map((c) => ({
+  const clientViews = buildClientViews(clients, projects, store);
+  const people = buildPeople(members, store);
+
+  return { projects: projectViews, referrals, clients: clientViews, people };
+}
+
+type StoreT = Awaited<ReturnType<typeof loadRetributionStore>>;
+
+function buildClientViews(
+  clients: Awaited<ReturnType<typeof listClients>>,
+  projects: Awaited<ReturnType<typeof listProjects>>,
+  store: StoreT,
+): ClientView[] {
+  return clients.map((c) => ({
     id: c.id,
     code: c.clientCode,
     name: c.clientName,
@@ -243,15 +260,51 @@ export async function loadRetributionData(): Promise<RetributionData> {
         departmentId: store.projects.get(p.id)?.departmentId ?? "",
       })),
   }));
+}
 
-  // Partners and admins first: they are the usual recipients.
+// Who can be chosen: active members, partners and admins first. Anyone already
+// named in a saved set-up stays in the list even if they have since become
+// inactive, so their name still shows and their share is not silently dropped.
+function buildPeople(members: Awaited<ReturnType<typeof listAllMembers>>, store: StoreT): PersonOpt[] {
+  const referenced = new Set<string>();
+  const addAll = (shares: Partial<Record<string, { memberId: string }[]>>) => {
+    for (const list of Object.values(shares)) for (const a of list ?? []) referenced.add(a.memberId);
+  };
+  for (const c of store.clients.values()) {
+    if (c.ownerId) referenced.add(c.ownerId);
+    for (const d of c.departments) if (d.ownerId) referenced.add(d.ownerId);
+  }
+  for (const p of store.projects.values()) {
+    addAll(p.shares);
+    addAll(p.sourcingByStaffing ?? {});
+  }
+  for (const r of store.referrals) addAll(r.shares);
+
   const rank = (role: string) => (role === "Partner" ? 0 : role === "Admin" ? 1 : 2);
-  const people: PersonOpt[] = members
-    .filter((m) => m.status === "Active" || m.status === "Partially Active")
-    .map((m) => ({ id: m.id, code: m.memberCode, name: m.fullName || m.memberCode, role: m.role || "Member" }))
+  return members
+    .filter((m) => m.status === "Active" || m.status === "Partially Active" || referenced.has(m.id))
+    .map((m) => {
+      const active = m.status === "Active" || m.status === "Partially Active";
+      return {
+        id: m.id,
+        code: m.memberCode,
+        name: `${m.fullName || m.memberCode}${active ? "" : " (inactive)"}`,
+        role: m.role || "Member",
+      };
+    })
     .sort((a, b) => rank(a.role) - rank(b.role) || a.name.localeCompare(b.name));
+}
 
-  return { projects: projectViews, referrals, clients: clientViews, people };
+// Ownership and departments only (for the Clients page): no staffings or
+// timesheets are read, so it stays light.
+export async function loadAccountData(): Promise<{ clients: ClientView[]; people: PersonOpt[] }> {
+  const [projects, members, clients, store] = await Promise.all([
+    listProjects(),
+    listAllMembers(),
+    listClients(),
+    loadRetributionStore(),
+  ]);
+  return { clients: buildClientViews(clients, projects, store), people: buildPeople(members, store) };
 }
 
 // What one person receives, per project and per referral. Carries only that

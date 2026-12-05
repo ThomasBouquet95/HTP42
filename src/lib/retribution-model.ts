@@ -166,7 +166,9 @@ export function allocationError(input: Allocation[]): string | null {
   if (new Set(rows.map((a) => a.memberId)).size !== rows.length) return "The same person appears twice.";
   if (rows.some((a) => !(a.pct > 0))) return "Each person needs a percentage above 0.";
   const total = rows.reduce((s, a) => s + a.pct, 0);
-  if (Math.abs(total - 100) > 0.01) return `The percentages add up to ${round2(total)}%, not 100%.`;
+  // A little slack so thirds typed as 33.33 / 33.33 / 33.33 are accepted; the
+  // parts are scaled to exactly 100 when saved.
+  if (Math.abs(total - 100) > 0.1) return `The percentages add up to ${round2(total)}%, not 100%.`;
   return null;
 }
 
@@ -193,8 +195,9 @@ function mergeLines(lines: ResultLine[]): ResultLine[] {
 
 function scenario(input: ProjectInput, setup: ProjectSetup, mode: "projected" | "earned"): Scenario {
   const daysOf = (e: ExpertInput) => Math.max(0, mode === "projected" ? e.daysPlanned : e.daysWorked);
-  const totalDays = input.experts.reduce((s, e) => s + daysOf(e), 0);
-  const plannedDays = input.experts.reduce((s, e) => s + Math.max(0, e.daysPlanned), 0);
+  const counted = input.kind === "tm" ? input.experts.filter((e) => e.clientRateEur != null) : input.experts;
+  const totalDays = counted.reduce((s, e) => s + daysOf(e), 0);
+  const plannedDays = counted.reduce((s, e) => s + Math.max(0, e.daysPlanned), 0);
 
   let expertCost = 0;
   let fee = 0;
@@ -205,6 +208,10 @@ function scenario(input: ProjectInput, setup: ProjectSetup, mode: "projected" | 
   const weights: { e: ExpertInput; weight: number; inWindow: number }[] = [];
 
   for (const e of input.experts) {
+    // Time & material: an expert with no client day rate has no price yet.
+    // Counting their cost against a price of zero would show a false loss, so
+    // they are left out entirely (and flagged) until the rate is set.
+    if (input.kind === "tm" && e.clientRateEur == null) continue;
     const days = daysOf(e);
     const cost = e.expertRateEur * days;
     const f = feePerDay(e.expertRateEur) * days;
@@ -277,9 +284,28 @@ export function computeProject(input: ProjectInput, setup: ProjectSetup): Projec
   if (input.experts.length === 0) warnings.push("Nobody is staffed on this project yet, so there is no expert cost.");
   if (input.kind === "tm") {
     const missing = input.experts.filter((e) => e.clientRateEur == null).length;
-    if (missing) warnings.push(`${missing} expert${missing === 1 ? " has" : "s have"} no client day rate yet.`);
+    if (missing) {
+      warnings.push(
+        `${missing} expert${missing === 1 ? " has" : "s have"} no client day rate yet and ${missing === 1 ? "is" : "are"} left out of the figures.`,
+      );
+    }
   } else if (!input.contractEur) {
     warnings.push("The project has no contract amount.");
+  }
+  const noRate = input.experts.filter((e) => !(e.expertRateEur > 0)).length;
+  if (noRate) {
+    warnings.push(
+      `${noRate} expert${noRate === 1 ? " has" : "s have"} no day rate on the staffing: the cost counts as zero and the HTP42 fee as the €100 minimum.`,
+    );
+  }
+  if (input.kind === "fixed") {
+    const planned = input.experts.reduce((s, e) => s + Math.max(0, e.daysPlanned), 0);
+    const worked = input.experts.reduce((s, e) => s + Math.max(0, e.daysWorked), 0);
+    if (planned <= 0 && worked > 0) {
+      warnings.push("Days are being worked but none are allocated, so the earned amount cannot be worked out yet.");
+    } else if (planned > 0 && worked > planned) {
+      warnings.push("More days have been worked than were planned: the extra days reduce the margin.");
+    }
   }
   if (input.experts.some((e) => e.daysPlanned <= 0)) warnings.push("Some experts have no days allocated, so the projection is incomplete.");
   const projected = scenario(input, setup, "projected");

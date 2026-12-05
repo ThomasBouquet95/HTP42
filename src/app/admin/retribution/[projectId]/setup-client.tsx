@@ -444,7 +444,7 @@ export function ProjectSetupClient({
         <div className="border-b border-slate-200 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-slate-900">Result per person</h2>
         </div>
-        <PersonTotals projected={result.projected.lines} earned={result.earned.lines} nameOf={nameOf} fee={[result.projected.fee, result.earned.fee]} />
+        <PersonTotals projected={result.projected.lines} earned={result.earned.lines} nameOf={nameOf} fee={[result.projected.fee, result.earned.fee]} entry={[result.projected.entryFee, result.earned.entryFee]} />
       </section>
 
       {canEdit ? (
@@ -482,7 +482,9 @@ function PersonTotals({
   earned,
   nameOf,
   fee,
+  entry,
 }: {
+  entry: [number, number];
   projected: { share: string; recipient: string; amount: number }[];
   earned: { share: string; recipient: string; amount: number }[];
   nameOf: (id: string) => string;
@@ -528,9 +530,11 @@ function PersonTotals({
         ))}
         <tr className="border-t border-slate-200 bg-slate-50/70">
           <td className="px-4 py-2 font-medium text-slate-900">HTP42</td>
-          <td className="px-3 py-2 text-slate-600">Fee{htp ? " + sourcing after 12 months" : ""}</td>
-          <td className="px-3 py-2 text-right tabular-nums text-slate-900">{eur(fee[0] + (htp?.projected ?? 0))}</td>
-          <td className="px-4 py-2 text-right tabular-nums text-slate-600">{eur(fee[1] + (htp?.earned ?? 0))}</td>
+          <td className="px-3 py-2 text-slate-600">
+            Fee{htp ? " + sourcing after 12 months" : ""}{entry[0] > 0 ? " + entry fee" : ""}
+          </td>
+          <td className="px-3 py-2 text-right tabular-nums text-slate-900">{eur(fee[0] + (htp?.projected ?? 0) + entry[0])}</td>
+          <td className="px-4 py-2 text-right tabular-nums text-slate-600">{eur(fee[1] + (htp?.earned ?? 0) + entry[1])}</td>
         </tr>
       </tbody>
     </table>

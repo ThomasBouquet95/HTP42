@@ -91,6 +91,42 @@ describe("time & material", () => {
     const missing = computeProject({ kind: "tm", contractEur: null, experts: [expert({ clientRateEur: null })] }, setup);
     expect(missing.warnings.join(" ")).toMatch(/no client day rate/);
   });
+  it("leaves an expert without a client rate out, instead of showing a false loss", () => {
+    const r = computeProject(
+      { kind: "tm", contractEur: null, experts: [expert(), expert({ staffingId: "s2", clientRateEur: null })] },
+      setup,
+    );
+    // Only the first expert counts: same figures as the single-expert case.
+    expect(r.projected.expertCost).toBe(100000);
+    expect(r.projected.margin).toBe(40000);
+    expect(r.projected.days).toBe(100);
+  });
+  it("nets a loss-making expert against the others and gives them no sourcing share", () => {
+    const r = computeProject(
+      {
+        kind: "tm",
+        contractEur: null,
+        experts: [expert(), expert({ staffingId: "s2", clientRateEur: 1000, daysPlanned: 100 })],
+      },
+      { shares: setup.shares, sourcingByStaffing: { s2: [{ memberId: "Z", pct: 100 }] } },
+    );
+    // 40,000 - 10,000 (the second expert only costs the fee) = 30,000
+    expect(r.projected.margin).toBe(30000);
+    expect(amountOf(r.projected.lines, "sourcing", "C")).toBe(7500);
+    expect(amountOf(r.projected.lines, "sourcing", "Z")).toBe(0);
+  });
+  it("shares always add up to the margin", () => {
+    const r = computeProject(
+      {
+        kind: "tm",
+        contractEur: null,
+        experts: [expert({ plannedSourcingFraction: 0.4 }), expert({ staffingId: "s2", clientRateEur: 1777, daysPlanned: 37 })],
+      },
+      { shares: { selling: [{ memberId: "A", pct: 33 }, { memberId: "B", pct: 33 }, { memberId: "C", pct: 34 }] } },
+    );
+    const total = r.projected.lines.reduce((s, l) => s + l.amount, 0);
+    expect(Math.abs(total - r.projected.pool)).toBeLessThan(0.05);
+  });
   it("counts a new expert's first day as an entry fee outside the split", () => {
     const r = computeProject({ kind: "tm", contractEur: null, experts: [expert({ firstEngagement: true })] }, setup);
     expect(r.projected.entryFee).toBe(1000);
@@ -122,6 +158,32 @@ describe("fixed price", () => {
   });
 });
 
+describe("fixed price edge cases", () => {
+  const setup = { shares: { selling: [{ memberId: "A", pct: 100 }] } };
+  it("caps the earned price at the contract when more days are worked than planned", () => {
+    const r = computeProject({ kind: "fixed", contractEur: 200000, experts: [expert({ daysWorked: 150, workedDaysInSourcingWindow: 150 })] }, setup);
+    expect(r.earned.price).toBe(200000);
+    expect(r.earned.margin).toBe(200000 - 150000 - 15000);
+    expect(r.warnings.join(" ")).toMatch(/More days have been worked/);
+  });
+  it("earns nothing, and says why, when days are worked with none allocated", () => {
+    const r = computeProject({ kind: "fixed", contractEur: 200000, experts: [expert({ daysPlanned: 0 })] }, setup);
+    expect(r.earned.price).toBe(0);
+    expect(r.earned.lines).toEqual([]);
+    expect(r.warnings.join(" ")).toMatch(/none are allocated/);
+  });
+  it("splits the whole contract when nobody is staffed yet, with a warning", () => {
+    const r = computeProject({ kind: "fixed", contractEur: 50000, experts: [] }, setup);
+    expect(r.projected.margin).toBe(50000);
+    expect(r.warnings.join(" ")).toMatch(/Nobody is staffed/);
+  });
+  it("flags an expert with no day rate", () => {
+    const r = computeProject({ kind: "fixed", contractEur: 50000, experts: [expert({ expertRateEur: 0 })] }, setup);
+    expect(r.projected.fee).toBe(10000); // 100 days at the minimum
+    expect(r.warnings.join(" ")).toMatch(/no day rate/);
+  });
+});
+
 describe("referral agreements", () => {
   it("splits the fee 40 / 20 / 40", () => {
     const r = computeReferral(10000, {
@@ -149,6 +211,9 @@ describe("allocations", () => {
   });
   it("explains what is wrong with a typed split", () => {
     expect(allocationError([{ memberId: "A", pct: 100 }])).toBeNull();
+    expect(
+      allocationError([{ memberId: "A", pct: 33.33 }, { memberId: "B", pct: 33.33 }, { memberId: "C", pct: 33.33 }]),
+    ).toBeNull();
     expect(allocationError([{ memberId: "A", pct: 60 }, { memberId: "B", pct: 30 }])).toMatch(/90%/);
     expect(allocationError([{ memberId: "A", pct: 50 }, { memberId: "A", pct: 50 }])).toMatch(/twice/);
     expect(allocationError([{ memberId: "", pct: 100 }])).toMatch(/Choose a person/);
