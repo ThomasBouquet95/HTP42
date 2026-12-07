@@ -67,7 +67,7 @@ export const CRON_META: Record<string, CronMeta> = {
   "/api/cron/life-science-signals": {
     title: "Life-science signals (web intelligence)",
     description:
-      "A curated daily feed: Claude searches the web for high-value pharma × clinical × data × AI developments and posts only the most relevant, actionable items (1–3 typical, 0 is fine) to #life-science-signals. Reads the channel's last few days first so it never covers the same story twice. Needs ANTHROPIC_API_KEY (web search) + SLACK_BOT_TOKEN (with channels:history for the dedup).",
+      "The daily Life Science Signals brief for the Clinical Data & AI Brief. Claude researches the last 24 hours (on Mondays: since Friday) across AI in clinical development, data standards, RWD/RWE, regulation, AI providers, vendor deals and papers, then posts up to 8 verified items to #life-science-signals as one dated post: category, source and publication date, what happened, why it matters, a primary link and a second source (or \"Single source\"). Items dated before the window, with no confirmed date or with a dead link are dropped or listed as unverified leads; disclosures (argenx, QuantHealth, OpenStudyBuilder, Anthropic) are added automatically. Reads the channel's recent days first so a story is never covered twice. Needs ANTHROPIC_API_KEY (web search and web fetch) + SLACK_BOT_TOKEN (with channels:history for the dedup).",
     category: "Reporting",
     manualTrigger: true,
   },
