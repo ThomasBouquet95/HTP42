@@ -26,6 +26,9 @@ type Props = {
   currencies: readonly Currency[];
   projectTypes: readonly ProjectType[];
   projectStatuses: readonly ProjectStatus[];
+  // False in the Partner workspace: partners add and edit opportunities, but
+  // turning one into a project is done by admins on the admin page.
+  canConvert?: boolean;
 };
 
 type FormState = {
@@ -81,6 +84,7 @@ export function OpportunitiesClient({
   currencies,
   projectTypes,
   projectStatuses,
+  canConvert = true,
 }: Props) {
   const router = useRouter();
   // Use the server prop directly so a router.refresh() after create/edit shows
@@ -378,15 +382,17 @@ export function OpportunitiesClient({
                     >
                       Edit
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setConvertTarget(o)}
-                      disabled={converted}
-                      title={converted ? "Already converted to a project" : "Convert to a project"}
-                      className="text-xs font-medium text-brand-600 hover:text-brand-700 disabled:text-slate-300"
-                    >
-                      Convert to project →
-                    </button>
+                    {canConvert ? (
+                      <button
+                        type="button"
+                        onClick={() => setConvertTarget(o)}
+                        disabled={converted}
+                        title={converted ? "Already converted to a project" : "Convert to a project"}
+                        className="text-xs font-medium text-brand-600 hover:text-brand-700 disabled:text-slate-300"
+                      >
+                        Convert to project →
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(o)}

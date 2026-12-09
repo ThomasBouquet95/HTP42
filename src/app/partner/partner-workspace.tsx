@@ -144,6 +144,7 @@ export function PartnerBusiness({
           currencies={currencies}
           projectTypes={projectTypes}
           projectStatuses={projectStatuses}
+          canConvert={false}
         />
       )}
     </div>
