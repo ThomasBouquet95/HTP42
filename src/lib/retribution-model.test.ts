@@ -8,6 +8,7 @@ import {
   fractionBefore,
   HTP42,
   normalizeAllocations,
+  partnerMarginByRole,
   splitOpportunityMargin,
   UNASSIGNED,
   type ExpertInput,
@@ -201,6 +202,23 @@ describe("opportunity margin split", () => {
     expect(splitOpportunityMargin(100000, 5000, 200)).toEqual({ htp42: 5000, partner: 0, minimumApplied: true, usedMinimum: true });
     expect(splitOpportunityMargin(100000, null, 10)).toBeNull();
     expect(splitOpportunityMargin(100000, 0, 10)).toBeNull();
+  });
+});
+
+describe("partner margin by role", () => {
+  it("uses 50 / 25 / 25 for time & material and 40 / 20 / 30 / 10 for fixed price", () => {
+    expect(partnerMarginByRole("Time & Material", 12000)!.map((r) => [r.label, r.amount])).toEqual([
+      ["Selling", 6000],
+      ["Relationship owner", 3000],
+      ["Sourcing & staffing", 3000],
+    ]);
+    expect(partnerMarginByRole("Fixed Price", 10000)!.map((r) => [r.label, r.amount])).toEqual([
+      ["Selling", 4000],
+      ["Relationship owner", 2000],
+      ["Delivery", 3000],
+      ["Sourcing & staffing", 1000],
+    ]);
+    expect(partnerMarginByRole("", 10000)).toBeNull();
   });
 });
 

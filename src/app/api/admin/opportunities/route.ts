@@ -5,6 +5,7 @@ import {
   type Currency,
   type OpportunityStage,
   type OpportunityStatus,
+  type ProjectType,
 } from "@/lib/airtable";
 import { opportunitySchema } from "./schema";
 import { apiError, zodMessage } from "@/lib/errors";
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
       estimatedValue: d.estimatedValue ?? null,
       expectedBenefit: d.expectedBenefit ?? null,
       estimatedDays: d.estimatedDays ?? null,
+      type: d.type as ProjectType | "",
       currency: d.currency as Currency | "",
       expectedStart: d.expectedStart ?? null,
     });

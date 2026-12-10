@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CURRENCIES, OPPORTUNITY_STAGES, OPPORTUNITY_STATUSES } from "@/lib/airtable";
+import { CURRENCIES, OPPORTUNITY_STAGES, OPPORTUNITY_STATUSES, PROJECT_TYPES } from "@/lib/airtable";
 
 const nullableNumber = z.union([z.number(), z.null()]).optional();
 const nullableDate = z.union([z.string().trim().min(1), z.null()]).optional();
@@ -16,6 +16,7 @@ export const opportunitySchema = z.object({
   estimatedValue: nullableNumber,
   expectedBenefit: nullableNumber,
   estimatedDays: nullableNumber,
+  type: z.union([z.enum(PROJECT_TYPES as [string, ...string[]]), z.literal("")]).default(""),
   currency: z.union([z.enum(CURRENCIES as [string, ...string[]]), z.literal("")]).default(""),
   expectedStart: nullableDate,
 });

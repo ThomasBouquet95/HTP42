@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Modal, ConfirmDialog } from "@/components/modal";
 import { Button, FormAmountField, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
 import { formatAmount, formatMoney } from "@/lib/format-number";
-import { splitOpportunityMargin } from "@/lib/retribution-model";
+import { partnerMarginByRole, splitOpportunityMargin } from "@/lib/retribution-model";
 import { SearchInput } from "@/components/search-input";
 import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { Badge, StatusPill } from "@/components/badge";
@@ -42,6 +42,7 @@ type FormState = {
   estimatedValue: string;
   expectedBenefit: string;
   estimatedDays: string;
+  type: string;
   currency: string;
   expectedStart: string;
   description: string;
@@ -57,6 +58,7 @@ const EMPTY: FormState = {
   estimatedValue: "",
   expectedBenefit: "",
   estimatedDays: "",
+  type: "",
   currency: "",
   expectedStart: "",
   description: "",
@@ -73,6 +75,7 @@ function fromRecord(o: OpportunityRecord): FormState {
     estimatedValue: o.estimatedValue == null ? "" : String(o.estimatedValue),
     expectedBenefit: o.expectedBenefit == null ? "" : String(o.expectedBenefit),
     estimatedDays: o.estimatedDays == null ? "" : String(o.estimatedDays),
+    type: o.type,
     currency: o.currency,
     expectedStart: o.expectedStart ?? "",
     description: o.description,
@@ -150,7 +153,19 @@ function SummaryStat({
 // The expected margin, split live as the form is filled in: HTP42's part is
 // calculated (5% of the expert cost, at least EUR 100 per expert day); the
 // partners' part is what remains.
-function MarginSplit({ value, margin, days, currency }: { value: string; margin: string; days: string; currency: string }) {
+function MarginSplit({
+  value,
+  margin,
+  days,
+  currency,
+  type,
+}: {
+  value: string;
+  margin: string;
+  days: string;
+  currency: string;
+  type: string;
+}) {
   const num = (v: string) => (v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
   const split = splitOpportunityMargin(num(value), num(margin), num(days));
   if (!split) return null;
@@ -178,6 +193,33 @@ function MarginSplit({ value, margin, days, currency }: { value: string; margin:
             : "Add the expert days to apply the €100 per day minimum."}
         {v != null && m > v ? " The margin is larger than the value: check the figures." : ""}
       </p>
+      {(() => {
+        const roles = partnerMarginByRole(type, split.partner);
+        if (!roles) {
+          return (
+            <p className="mt-2 border-t border-slate-200 pt-2 text-[11px] text-amber-700">
+              Choose the type (Fixed Price or Time &amp; Material) to see how the partner margin divides between the roles.
+            </p>
+          );
+        }
+        return (
+          <div className="mt-2 border-t border-slate-200 pt-2">
+            <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              Partner margin by role · {type}
+            </div>
+            <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
+              {roles.map((r) => (
+                <div key={r.key} className="min-w-0">
+                  <dt className="truncate text-[11px] text-slate-500">
+                    {r.label} <span className="tabular-nums text-slate-400">{r.pct}%</span>
+                  </dt>
+                  <dd className="tabular-nums font-medium text-slate-800">{formatAmount(r.amount)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -328,6 +370,7 @@ export function OpportunitiesClient({
         estimatedValue: form.estimatedValue === "" ? null : Number(form.estimatedValue),
         expectedBenefit: form.expectedBenefit === "" ? null : Number(form.expectedBenefit),
         estimatedDays: form.estimatedDays === "" ? null : Number(form.estimatedDays),
+        type: form.type,
         currency: form.currency,
         expectedStart: form.expectedStart || null,
       };
@@ -476,6 +519,7 @@ export function OpportunitiesClient({
                       <div className="mt-0.5 truncate text-xs text-slate-500 demo-blur">
                         {o.clientName || o.clientCode || "No client"}
                         {o.contact ? ` · ${o.contact}` : ""}
+                        {o.type ? ` · ${o.type}` : ""}
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-xs">
@@ -514,8 +558,11 @@ export function OpportunitiesClient({
                     <button
                       type="button"
                       onClick={() => openEdit(o)}
-                      className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm hover:border-slate-400 hover:bg-slate-50"
                     >
+                      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+                        <path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                      </svg>
                       Edit
                     </button>
                     {canConvert ? (
@@ -532,8 +579,11 @@ export function OpportunitiesClient({
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(o)}
-                      className="ml-auto text-xs font-medium text-slate-400 hover:text-red-600"
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:border-red-300 hover:bg-red-50"
                     >
+                      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+                        <path d="M4 6h12M8 6V4h4v2m-6 0l.7 10h6.6L14 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                       Delete
                     </button>
                   </div>
@@ -608,6 +658,18 @@ export function OpportunitiesClient({
               <option key={s} value={s}>{s}</option>
             ))}
           </FormSelect>
+          <FormSelect
+            label="Type"
+            value={form.type}
+            onChange={(v) => updateField("type", v)}
+            className="sm:col-span-2"
+            hint={<span className="text-slate-400">Decides how the partners&apos; margin is divided between the roles.</span>}
+          >
+            <option value="">Choose…</option>
+            {projectTypes.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </FormSelect>
           <FormAmountField
             label="Estimated value"
             value={form.estimatedValue}
@@ -639,7 +701,7 @@ export function OpportunitiesClient({
             placeholder="Pick a date"
           />
         </div>
-        <MarginSplit value={form.estimatedValue} margin={form.expectedBenefit} days={form.estimatedDays} currency={form.currency} />
+        <MarginSplit value={form.estimatedValue} margin={form.expectedBenefit} days={form.estimatedDays} currency={form.currency} type={form.type} />
         <div className="mt-3">
           <FormTextarea
             label="Description"
@@ -801,7 +863,7 @@ function ConvertModal({
     setForm({
       projectCode: "",
       projectName: opportunity.title,
-      type: "",
+      type: opportunity.type || "",
       currency: opportunity.currency || "",
       totalAmount: opportunity.estimatedValue == null ? "" : String(opportunity.estimatedValue),
       startDate,

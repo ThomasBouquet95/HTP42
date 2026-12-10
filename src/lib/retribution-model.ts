@@ -350,6 +350,23 @@ export function splitOpportunityMargin(
   };
 }
 
+// How the partners' margin divides between the roles for a project type
+// ("Time & Material" or "Fixed Price"; anything else returns null).
+export function partnerMarginByRole(
+  projectType: string,
+  partnerMargin: number,
+): { key: ShareKey; label: string; pct: number; amount: number }[] | null {
+  const kind: ProjectKind | null =
+    projectType === "Time & Material" ? "tm" : projectType === "Fixed Price" ? "fixed" : null;
+  if (!kind) return null;
+  return shareKeysFor(kind).map((key) => ({
+    key,
+    label: SHARE_LABELS[key],
+    pct: SPLITS[kind][key] ?? 0,
+    amount: round2((partnerMargin * (SPLITS[kind][key] ?? 0)) / 100),
+  }));
+}
+
 // ---------------------------------------------------------------------------
 // Referral agreements
 // ---------------------------------------------------------------------------

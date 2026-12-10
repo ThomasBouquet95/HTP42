@@ -290,6 +290,9 @@ export const FIELDS = {
     // Rough number of expert days, used for the EUR 100 per day minimum of the
     // HTP42 fee. Also added lazily.
     estimatedDays: "Estimated Days",
+    // "Fixed Price" or "Time & Material" (same names as a project's Type): it
+    // decides how the partners' margin divides between the roles.
+    type: "Type",
     currency: "Currency",
     expectedStart: "Expected Start",
     convertedProject: "Converted Project",
@@ -8324,6 +8327,7 @@ export type OpportunityRecord = {
   // The total margin expected (HTP42's part + the partners' part).
   expectedBenefit: number | null;
   estimatedDays: number | null;
+  type: ProjectType | "";
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject: string;
@@ -8340,6 +8344,7 @@ export type OpportunityInput = {
   estimatedValue: number | null;
   expectedBenefit?: number | null;
   estimatedDays?: number | null;
+  type?: ProjectType | "";
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject?: string;
@@ -8365,6 +8370,7 @@ function opportunityFromRecord(
     estimatedValue: numOrNull(r, FIELDS.opportunities.estimatedValue),
     expectedBenefit: numOrNull(r, FIELDS.opportunities.expectedBenefit),
     estimatedDays: numOrNull(r, FIELDS.opportunities.estimatedDays),
+    type: (str(r, FIELDS.opportunities.type) as ProjectType) || "",
     currency: (str(r, FIELDS.opportunities.currency) as Currency) || "",
     expectedStart: dateOrNull(r, FIELDS.opportunities.expectedStart),
     convertedProject: str(r, FIELDS.opportunities.convertedProject),
@@ -8419,6 +8425,7 @@ export async function ensureOpportunitiesSchema(): Promise<boolean> {
       { name: F.estimatedValue, type: "number", options: { precision: 2 } },
       { name: F.expectedBenefit, type: "number", options: { precision: 2 } },
       { name: F.estimatedDays, type: "number", options: { precision: 1 } },
+      { name: F.type, type: "singleSelect", options: { choices: PROJECT_TYPES.map((t) => ({ name: t })) } },
       {
         name: F.currency,
         type: "singleSelect",
@@ -8509,6 +8516,12 @@ async function ensureOpportunityBenefitField(): Promise<boolean> {
         options: { precision: 1 },
         description: "Rough number of expert days; used for the EUR 100 per day minimum of the HTP42 fee.",
       },
+      {
+        name: FIELDS.opportunities.type,
+        type: "singleSelect",
+        options: { choices: PROJECT_TYPES.map((t) => ({ name: t })) },
+        description: "Fixed Price or Time & Material: decides how the partners' margin divides between the roles.",
+      },
     ];
     for (const field of wanted) {
       if (table.fields.some((f) => f.name === field.name)) continue;
@@ -8550,12 +8563,13 @@ function opportunityFields(input: OpportunityInput): Record<string, unknown> {
 // one. A benefit that cannot be stored is an error, never silently dropped.
 async function opportunityWriteFields(input: OpportunityInput): Promise<FieldSet> {
   const fields = opportunityFields(input);
-  if (input.expectedBenefit !== undefined || input.estimatedDays !== undefined) {
+  if (input.expectedBenefit !== undefined || input.estimatedDays !== undefined || input.type !== undefined) {
     if (!(await ensureOpportunityBenefitField())) {
       throw new Error("Could not prepare the margin fields in Airtable. Nothing was saved; please try again.");
     }
     if (input.expectedBenefit !== undefined) fields[FIELDS.opportunities.expectedBenefit] = input.expectedBenefit;
     if (input.estimatedDays !== undefined) fields[FIELDS.opportunities.estimatedDays] = input.estimatedDays;
+    if (input.type !== undefined) fields[FIELDS.opportunities.type] = input.type === "" ? null : input.type;
   }
   return fields as FieldSet;
 }
