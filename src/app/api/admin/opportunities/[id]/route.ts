@@ -38,6 +38,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       contact: d.contact,
       description: d.description,
       estimatedValue: d.estimatedValue ?? null,
+      expectedBenefit: d.expectedBenefit ?? null,
       currency: d.currency as Currency | "",
       expectedStart: d.expectedStart ?? null,
     });

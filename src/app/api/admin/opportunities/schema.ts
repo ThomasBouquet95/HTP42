@@ -14,6 +14,7 @@ export const opportunitySchema = z.object({
   contact: z.string().max(500).default(""),
   description: z.string().max(5000).default(""),
   estimatedValue: nullableNumber,
+  expectedBenefit: nullableNumber,
   currency: z.union([z.enum(CURRENCIES as [string, ...string[]]), z.literal("")]).default(""),
   expectedStart: nullableDate,
 });

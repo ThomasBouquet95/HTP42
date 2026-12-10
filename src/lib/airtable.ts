@@ -284,6 +284,9 @@ export const FIELDS = {
     contact: "Contact",
     description: "Description",
     estimatedValue: "Estimated Value",
+    // HTP42's expected benefit (margin) on the opportunity, in the same currency
+    // as the estimated value. Newer than the table: see ensureOpportunityBenefitField.
+    expectedBenefit: "Expected Benefit",
     currency: "Currency",
     expectedStart: "Expected Start",
     convertedProject: "Converted Project",
@@ -8315,6 +8318,7 @@ export type OpportunityRecord = {
   contact: string;
   description: string;
   estimatedValue: number | null;
+  expectedBenefit: number | null;
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject: string;
@@ -8329,6 +8333,7 @@ export type OpportunityInput = {
   contact: string;
   description: string;
   estimatedValue: number | null;
+  expectedBenefit?: number | null;
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject?: string;
@@ -8352,6 +8357,7 @@ function opportunityFromRecord(
     contact: str(r, FIELDS.opportunities.contact),
     description: str(r, FIELDS.opportunities.description),
     estimatedValue: numOrNull(r, FIELDS.opportunities.estimatedValue),
+    expectedBenefit: numOrNull(r, FIELDS.opportunities.expectedBenefit),
     currency: (str(r, FIELDS.opportunities.currency) as Currency) || "",
     expectedStart: dateOrNull(r, FIELDS.opportunities.expectedStart),
     convertedProject: str(r, FIELDS.opportunities.convertedProject),
@@ -8404,6 +8410,7 @@ export async function ensureOpportunitiesSchema(): Promise<boolean> {
       { name: F.contact, type: "singleLineText" },
       { name: F.description, type: "multilineText" },
       { name: F.estimatedValue, type: "number", options: { precision: 2 } },
+      { name: F.expectedBenefit, type: "number", options: { precision: 2 } },
       {
         name: F.currency,
         type: "singleSelect",
@@ -8463,6 +8470,48 @@ export async function getOpportunityById(recordId: string): Promise<OpportunityR
   }
 }
 
+// The Expected Benefit field is newer than the Opportunities table: add it to
+// an existing table on first use. Returns false if it could not be confirmed,
+// in which case a save simply leaves the benefit out rather than failing.
+let opportunityBenefitFieldReady = false;
+async function ensureOpportunityBenefitField(): Promise<boolean> {
+  if (opportunityBenefitFieldReady) return true;
+  try {
+    const headers = { Authorization: `Bearer ${env.airtablePat}`, "Content-Type": "application/json" };
+    const res = await fetch(`https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables`, {
+      headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as {
+      tables: Array<{ id: string; name: string; fields: Array<{ name: string }> }>;
+    };
+    const table = data.tables.find((t) => t.name === TABLES.opportunities);
+    if (!table) return false;
+    if (!table.fields.some((f) => f.name === FIELDS.opportunities.expectedBenefit)) {
+      const create = await fetch(
+        `https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables/${table.id}/fields`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            name: FIELDS.opportunities.expectedBenefit,
+            type: "number",
+            options: { precision: 2 },
+            description: "HTP42's expected benefit on the opportunity, in the same currency as Estimated Value.",
+          }),
+        },
+      );
+      if (!create.ok) return false;
+    }
+    opportunityBenefitFieldReady = true;
+    return true;
+  } catch (e) {
+    console.error("ensureOpportunityBenefitField failed:", e);
+    return false;
+  }
+}
+
 function opportunityFields(input: OpportunityInput): Record<string, unknown> {
   const F = FIELDS.opportunities;
   const fields: Record<string, unknown> = {
@@ -8483,10 +8532,23 @@ function opportunityFields(input: OpportunityInput): Record<string, unknown> {
   return fields;
 }
 
+// The fields to write, including the expected benefit when the caller sent
+// one. A benefit that cannot be stored is an error, never silently dropped.
+async function opportunityWriteFields(input: OpportunityInput): Promise<FieldSet> {
+  const fields = opportunityFields(input);
+  if (input.expectedBenefit !== undefined) {
+    if (!(await ensureOpportunityBenefitField())) {
+      throw new Error("Could not prepare the Expected Benefit field in Airtable. Nothing was saved; please try again.");
+    }
+    fields[FIELDS.opportunities.expectedBenefit] = input.expectedBenefit;
+  }
+  return fields as FieldSet;
+}
+
 export async function createOpportunity(input: OpportunityInput): Promise<string> {
   await ensureOpportunitiesSchema();
   const [created] = await base(TABLES.opportunities).create(
-    [{ fields: opportunityFields(input) as FieldSet }],
+    [{ fields: await opportunityWriteFields(input) }],
     { typecast: true },
   );
   return created.id;
@@ -8494,7 +8556,7 @@ export async function createOpportunity(input: OpportunityInput): Promise<string
 
 export async function updateOpportunity(recordId: string, input: OpportunityInput): Promise<void> {
   await base(TABLES.opportunities).update(
-    [{ id: recordId, fields: opportunityFields(input) as FieldSet }],
+    [{ id: recordId, fields: await opportunityWriteFields(input) }],
     { typecast: true },
   );
 }

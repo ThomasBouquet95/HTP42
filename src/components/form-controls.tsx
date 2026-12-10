@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { formatAmount, parseAmount } from "@/lib/format-number";
 
 type Common = {
   label: string;
@@ -60,6 +61,72 @@ export function FormField({
         className={`${CONTROL_BASE} ${readOnly ? CONTROL_READONLY : ""} ${inputClassName ?? ""}`}
       />
       {hint ? <div className="mt-1 text-xs">{hint}</div> : null}
+    </label>
+  );
+}
+
+// An amount field. Shows 1,234,567.00 when you are not typing in it, and the
+// plain number while you are. `value` is the number as a string ("144000"), or
+// "" when empty; a text that is not a number is passed up unchanged so the form
+// can refuse it.
+export function FormAmountField({
+  label,
+  value,
+  onChange,
+  required,
+  hint,
+  className,
+  disabled,
+  placeholder,
+}: Common & {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [text, setText] = useState(value);
+  // Follow the form when the value changes from outside (opening another record).
+  useEffect(() => {
+    if (!focused) setText(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const n = value === "" ? null : Number(value);
+  const invalid = n != null && !Number.isFinite(n);
+  const shown = focused ? text : n != null && Number.isFinite(n) ? formatAmount(n) : value;
+
+  return (
+    <label className={`block ${className ?? ""}`}>
+      <span className={LABEL_CLS}>
+        {label}
+        {required ? <span className="text-red-500 ml-0.5">*</span> : null}
+      </span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={shown}
+        disabled={disabled}
+        required={required}
+        placeholder={placeholder ?? "0.00"}
+        onFocus={(e) => {
+          setFocused(true);
+          setText(value);
+          // Select the number so typing replaces it.
+          const el = e.currentTarget;
+          requestAnimationFrame(() => el.select());
+        }}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setText(raw);
+          const parsed = parseAmount(raw);
+          onChange(parsed === null ? "" : Number.isNaN(parsed) ? raw : String(parsed));
+        }}
+        onBlur={() => setFocused(false)}
+        aria-invalid={invalid || undefined}
+        className={`${CONTROL_BASE} text-right tabular-nums ${invalid ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/30" : ""}`}
+      />
+      {invalid ? <div className="mt-1 text-xs text-rose-600">Enter a number, e.g. 144,000.00</div> : hint ? <div className="mt-1 text-xs">{hint}</div> : null}
     </label>
   );
 }

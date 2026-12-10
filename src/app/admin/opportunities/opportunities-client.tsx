@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Modal, ConfirmDialog } from "@/components/modal";
-import { Button, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
+import { Button, FormAmountField, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
+import { formatAmount, formatMoney } from "@/lib/format-number";
 import { SearchInput } from "@/components/search-input";
 import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { Badge, StatusPill } from "@/components/badge";
@@ -38,6 +39,7 @@ type FormState = {
   status: string;
   contact: string;
   estimatedValue: string;
+  expectedBenefit: string;
   currency: string;
   expectedStart: string;
   description: string;
@@ -51,6 +53,7 @@ const EMPTY: FormState = {
   status: "In Progress",
   contact: "",
   estimatedValue: "",
+  expectedBenefit: "",
   currency: "",
   expectedStart: "",
   description: "",
@@ -65,6 +68,7 @@ function fromRecord(o: OpportunityRecord): FormState {
     status: o.status || "",
     contact: o.contact,
     estimatedValue: o.estimatedValue == null ? "" : String(o.estimatedValue),
+    expectedBenefit: o.expectedBenefit == null ? "" : String(o.expectedBenefit),
     currency: o.currency,
     expectedStart: o.expectedStart ?? "",
     description: o.description,
@@ -72,9 +76,55 @@ function fromRecord(o: OpportunityRecord): FormState {
   };
 }
 
-function money(v: number | null, currency: string): string {
-  if (v == null) return "—";
-  return `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}${currency ? " " + currency : ""}`;
+const money = formatMoney;
+
+// Totals per currency (opportunities are not converted: each keeps its own).
+type Totals = Map<string, { value: number; benefit: number }>;
+function totalsOf(list: OpportunityRecord[]): Totals {
+  const out: Totals = new Map();
+  for (const o of list) {
+    if (o.estimatedValue == null && o.expectedBenefit == null) continue;
+    const key = o.currency || "—";
+    const t = out.get(key) ?? { value: 0, benefit: 0 };
+    t.value += o.estimatedValue ?? 0;
+    t.benefit += o.expectedBenefit ?? 0;
+    out.set(key, t);
+  }
+  return out;
+}
+
+function SummaryStat({
+  label,
+  count,
+  totals,
+  field,
+  tone = "text-slate-900",
+}: {
+  label: string;
+  count: number;
+  totals: Totals;
+  field: "value" | "benefit";
+  tone?: string;
+}) {
+  const rows = [...totals.entries()].filter(([, t]) => t[field] !== 0);
+  return (
+    <div className="min-w-0 px-4 py-3">
+      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</div>
+      {rows.length === 0 ? (
+        <div className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-slate-300">—</div>
+      ) : (
+        rows.map(([currency, t]) => (
+          <div key={currency} className={`mt-0.5 truncate text-lg font-semibold tabular-nums tracking-tight demo-blur ${tone}`}>
+            {formatAmount(t[field])}
+            <span className="ml-1 text-xs font-medium text-slate-500">{currency === "—" ? "" : currency}</span>
+          </div>
+        ))
+      )}
+      <div className="text-[11px] text-slate-500">
+        {count} opportunit{count === 1 ? "y" : "ies"}
+      </div>
+    </div>
+  );
 }
 
 export function OpportunitiesClient({
@@ -155,6 +205,12 @@ export function OpportunitiesClient({
     });
   }, [rows, clientFilter, stageFilter, statusFilter, search]);
 
+  // Summary groups: still open, and won. Lost is in neither.
+  const open = useMemo(() => filtered.filter((o) => o.status !== "Won" && o.status !== "Lost"), [filtered]);
+  const won = useMemo(() => filtered.filter((o) => o.status === "Won"), [filtered]);
+  const openTotals = useMemo(() => totalsOf(open), [open]);
+  const wonTotals = useMemo(() => totalsOf(won), [won]);
+
   function openCreate() {
     const initial = {
       ...EMPTY,
@@ -198,6 +254,12 @@ export function OpportunitiesClient({
       setError("A title is required.");
       return;
     }
+    for (const [name, v] of [["Estimated value", form.estimatedValue], ["Expected benefit", form.expectedBenefit]]) {
+      if (v !== "" && !Number.isFinite(Number(v))) {
+        setError(`${name}: enter a number, e.g. 144,000.00`);
+        return;
+      }
+    }
     setSaving(true);
     try {
       const body = {
@@ -209,6 +271,7 @@ export function OpportunitiesClient({
         contact: form.contact,
         description: form.description,
         estimatedValue: form.estimatedValue === "" ? null : Number(form.estimatedValue),
+        expectedBenefit: form.expectedBenefit === "" ? null : Number(form.expectedBenefit),
         currency: form.currency,
         expectedStart: form.expectedStart || null,
       };
@@ -306,7 +369,15 @@ export function OpportunitiesClient({
       </div>
 
       {/* Opportunities (right) */}
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
+        {/* Summary of what is listed below (follows the client, stage, status
+            and search filters). Lost opportunities are left out. */}
+        <div className="grid divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+          <SummaryStat label="Open pipeline · value" count={open.length} totals={openTotals} field="value" />
+          <SummaryStat label="Open pipeline · expected benefit" count={open.length} totals={openTotals} field="benefit" tone="text-emerald-700" />
+          <SummaryStat label="Won · value" count={won.length} totals={wonTotals} field="value" />
+          <SummaryStat label="Won · expected benefit" count={won.length} totals={wonTotals} field="benefit" tone="text-emerald-700" />
+        </div>
         <FilterBar>
           <SearchInput
             value={search}
@@ -356,6 +427,11 @@ export function OpportunitiesClient({
                       <div className="font-semibold tabular-nums text-slate-800 demo-blur">
                         {money(o.estimatedValue, o.currency)}
                       </div>
+                      {o.expectedBenefit != null ? (
+                        <div className="tabular-nums text-emerald-700 demo-blur" title="Expected benefit">
+                          Benefit {money(o.expectedBenefit, o.currency)}
+                        </div>
+                      ) : null}
                       {o.expectedStart ? (
                         <div className="text-[11px] text-slate-400">starts {o.expectedStart}</div>
                       ) : null}
@@ -472,11 +548,10 @@ export function OpportunitiesClient({
               <option key={s} value={s}>{s}</option>
             ))}
           </FormSelect>
-          <FormField
+          <FormAmountField
             label="Estimated value"
             value={form.estimatedValue}
             onChange={(v) => updateField("estimatedValue", v)}
-            type="number"
           />
           <FormSelect label="Currency" value={form.currency} onChange={(v) => updateField("currency", v)}>
             <option value="">—</option>
@@ -484,6 +559,19 @@ export function OpportunitiesClient({
               <option key={c} value={c}>{c}</option>
             ))}
           </FormSelect>
+          <FormAmountField
+            label="Expected benefit"
+            value={form.expectedBenefit}
+            onChange={(v) => updateField("expectedBenefit", v)}
+            hint={
+              <span className="text-slate-400">
+                HTP42&apos;s expected margin, in the same currency
+                {Number(form.estimatedValue) > 0 && Number(form.expectedBenefit) > 0
+                  ? ` · ${((Number(form.expectedBenefit) / Number(form.estimatedValue)) * 100).toFixed(1)}% of the value`
+                  : ""}
+              </span>
+            }
+          />
           <DateField
             label="Expected start"
             value={form.expectedStart}
