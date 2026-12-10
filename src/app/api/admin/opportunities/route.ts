@@ -32,6 +32,7 @@ export async function POST(request: Request) {
       description: d.description,
       estimatedValue: d.estimatedValue ?? null,
       expectedBenefit: d.expectedBenefit ?? null,
+      estimatedDays: d.estimatedDays ?? null,
       currency: d.currency as Currency | "",
       expectedStart: d.expectedStart ?? null,
     });

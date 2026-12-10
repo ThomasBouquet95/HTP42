@@ -316,6 +316,41 @@ export function computeProject(input: ProjectInput, setup: ProjectSetup): Projec
 }
 
 // ---------------------------------------------------------------------------
+// Opportunities: splitting an expected margin before the project exists
+// ---------------------------------------------------------------------------
+// On an opportunity only three things are known: what the client would pay
+// (value), the total margin expected on it, and roughly how many expert days it
+// represents. The expert cost is what is left (value - margin), so the HTP42
+// fee follows from the same rule as on a project, and the partners' margin is
+// the rest.
+export type OpportunityMargin = {
+  htp42: number;
+  partner: number;
+  // False when no days were given, so the EUR 100 per day floor could not be applied.
+  minimumApplied: boolean;
+  usedMinimum: boolean; // the floor, not the 5%, set the fee
+};
+
+export function splitOpportunityMargin(
+  value: number | null,
+  margin: number | null,
+  days: number | null,
+): OpportunityMargin | null {
+  if (margin == null || !(margin > 0)) return null;
+  const expertCost = Math.max(0, (value ?? 0) - margin);
+  const percent = expertCost * HTP42_FEE_RATE;
+  const floor = days != null && days > 0 ? days * HTP42_FEE_MIN_PER_DAY_EUR : 0;
+  // HTP42's part can never exceed the margin there is.
+  const htp42 = Math.min(margin, Math.max(percent, floor));
+  return {
+    htp42: round2(htp42),
+    partner: round2(margin - htp42),
+    minimumApplied: floor > 0,
+    usedMinimum: floor > percent,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Referral agreements
 // ---------------------------------------------------------------------------
 export type ReferralShareKey = "sourcing" | "selling";

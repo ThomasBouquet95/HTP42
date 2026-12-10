@@ -287,6 +287,9 @@ export const FIELDS = {
     // HTP42's expected benefit (margin) on the opportunity, in the same currency
     // as the estimated value. Newer than the table: see ensureOpportunityBenefitField.
     expectedBenefit: "Expected Benefit",
+    // Rough number of expert days, used for the EUR 100 per day minimum of the
+    // HTP42 fee. Also added lazily.
+    estimatedDays: "Estimated Days",
     currency: "Currency",
     expectedStart: "Expected Start",
     convertedProject: "Converted Project",
@@ -8318,7 +8321,9 @@ export type OpportunityRecord = {
   contact: string;
   description: string;
   estimatedValue: number | null;
+  // The total margin expected (HTP42's part + the partners' part).
   expectedBenefit: number | null;
+  estimatedDays: number | null;
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject: string;
@@ -8334,6 +8339,7 @@ export type OpportunityInput = {
   description: string;
   estimatedValue: number | null;
   expectedBenefit?: number | null;
+  estimatedDays?: number | null;
   currency: Currency | "";
   expectedStart: string | null;
   convertedProject?: string;
@@ -8358,6 +8364,7 @@ function opportunityFromRecord(
     description: str(r, FIELDS.opportunities.description),
     estimatedValue: numOrNull(r, FIELDS.opportunities.estimatedValue),
     expectedBenefit: numOrNull(r, FIELDS.opportunities.expectedBenefit),
+    estimatedDays: numOrNull(r, FIELDS.opportunities.estimatedDays),
     currency: (str(r, FIELDS.opportunities.currency) as Currency) || "",
     expectedStart: dateOrNull(r, FIELDS.opportunities.expectedStart),
     convertedProject: str(r, FIELDS.opportunities.convertedProject),
@@ -8411,6 +8418,7 @@ export async function ensureOpportunitiesSchema(): Promise<boolean> {
       { name: F.description, type: "multilineText" },
       { name: F.estimatedValue, type: "number", options: { precision: 2 } },
       { name: F.expectedBenefit, type: "number", options: { precision: 2 } },
+      { name: F.estimatedDays, type: "number", options: { precision: 1 } },
       {
         name: F.currency,
         type: "singleSelect",
@@ -8488,19 +8496,25 @@ async function ensureOpportunityBenefitField(): Promise<boolean> {
     };
     const table = data.tables.find((t) => t.name === TABLES.opportunities);
     if (!table) return false;
-    if (!table.fields.some((f) => f.name === FIELDS.opportunities.expectedBenefit)) {
+    const wanted = [
+      {
+        name: FIELDS.opportunities.expectedBenefit,
+        type: "number",
+        options: { precision: 2 },
+        description: "Total margin expected on the opportunity (HTP42 + partners), in the same currency as Estimated Value.",
+      },
+      {
+        name: FIELDS.opportunities.estimatedDays,
+        type: "number",
+        options: { precision: 1 },
+        description: "Rough number of expert days; used for the EUR 100 per day minimum of the HTP42 fee.",
+      },
+    ];
+    for (const field of wanted) {
+      if (table.fields.some((f) => f.name === field.name)) continue;
       const create = await fetch(
         `https://api.airtable.com/v0/meta/bases/${env.airtableBaseId}/tables/${table.id}/fields`,
-        {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            name: FIELDS.opportunities.expectedBenefit,
-            type: "number",
-            options: { precision: 2 },
-            description: "HTP42's expected benefit on the opportunity, in the same currency as Estimated Value.",
-          }),
-        },
+        { method: "POST", headers, body: JSON.stringify(field) },
       );
       if (!create.ok) return false;
     }
@@ -8536,11 +8550,12 @@ function opportunityFields(input: OpportunityInput): Record<string, unknown> {
 // one. A benefit that cannot be stored is an error, never silently dropped.
 async function opportunityWriteFields(input: OpportunityInput): Promise<FieldSet> {
   const fields = opportunityFields(input);
-  if (input.expectedBenefit !== undefined) {
+  if (input.expectedBenefit !== undefined || input.estimatedDays !== undefined) {
     if (!(await ensureOpportunityBenefitField())) {
-      throw new Error("Could not prepare the Expected Benefit field in Airtable. Nothing was saved; please try again.");
+      throw new Error("Could not prepare the margin fields in Airtable. Nothing was saved; please try again.");
     }
-    fields[FIELDS.opportunities.expectedBenefit] = input.expectedBenefit;
+    if (input.expectedBenefit !== undefined) fields[FIELDS.opportunities.expectedBenefit] = input.expectedBenefit;
+    if (input.estimatedDays !== undefined) fields[FIELDS.opportunities.estimatedDays] = input.estimatedDays;
   }
   return fields as FieldSet;
 }

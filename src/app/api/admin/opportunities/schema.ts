@@ -15,6 +15,7 @@ export const opportunitySchema = z.object({
   description: z.string().max(5000).default(""),
   estimatedValue: nullableNumber,
   expectedBenefit: nullableNumber,
+  estimatedDays: nullableNumber,
   currency: z.union([z.enum(CURRENCIES as [string, ...string[]]), z.literal("")]).default(""),
   expectedStart: nullableDate,
 });

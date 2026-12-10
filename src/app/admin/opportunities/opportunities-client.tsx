@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Modal, ConfirmDialog } from "@/components/modal";
 import { Button, FormAmountField, FormField, FormSelect, FormTextarea } from "@/components/form-controls";
 import { formatAmount, formatMoney } from "@/lib/format-number";
+import { splitOpportunityMargin } from "@/lib/retribution-model";
 import { SearchInput } from "@/components/search-input";
 import { FilterBar, FilterMultiSelect } from "@/components/filters";
 import { Badge, StatusPill } from "@/components/badge";
@@ -40,6 +41,7 @@ type FormState = {
   contact: string;
   estimatedValue: string;
   expectedBenefit: string;
+  estimatedDays: string;
   currency: string;
   expectedStart: string;
   description: string;
@@ -54,6 +56,7 @@ const EMPTY: FormState = {
   contact: "",
   estimatedValue: "",
   expectedBenefit: "",
+  estimatedDays: "",
   currency: "",
   expectedStart: "",
   description: "",
@@ -69,6 +72,7 @@ function fromRecord(o: OpportunityRecord): FormState {
     contact: o.contact,
     estimatedValue: o.estimatedValue == null ? "" : String(o.estimatedValue),
     expectedBenefit: o.expectedBenefit == null ? "" : String(o.expectedBenefit),
+    estimatedDays: o.estimatedDays == null ? "" : String(o.estimatedDays),
     currency: o.currency,
     expectedStart: o.expectedStart ?? "",
     description: o.description,
@@ -79,15 +83,20 @@ function fromRecord(o: OpportunityRecord): FormState {
 const money = formatMoney;
 
 // Totals per currency (opportunities are not converted: each keeps its own).
-type Totals = Map<string, { value: number; benefit: number }>;
+// The expected margin is split by the incentive rule: HTP42's fee first, the
+// rest to the partners.
+type Sums = { value: number; htp42: number; partner: number };
+type Totals = Map<string, Sums>;
 function totalsOf(list: OpportunityRecord[]): Totals {
   const out: Totals = new Map();
   for (const o of list) {
     if (o.estimatedValue == null && o.expectedBenefit == null) continue;
     const key = o.currency || "—";
-    const t = out.get(key) ?? { value: 0, benefit: 0 };
+    const t = out.get(key) ?? { value: 0, htp42: 0, partner: 0 };
+    const split = splitOpportunityMargin(o.estimatedValue, o.expectedBenefit, o.estimatedDays);
     t.value += o.estimatedValue ?? 0;
-    t.benefit += o.expectedBenefit ?? 0;
+    t.htp42 += split?.htp42 ?? 0;
+    t.partner += split?.partner ?? 0;
     out.set(key, t);
   }
   return out;
@@ -95,18 +104,23 @@ function totalsOf(list: OpportunityRecord[]): Totals {
 
 function SummaryStat({
   label,
-  count,
-  totals,
   field,
+  open,
+  won,
+  openCount,
+  wonCount,
   tone = "text-slate-900",
 }: {
   label: string;
-  count: number;
-  totals: Totals;
-  field: "value" | "benefit";
+  field: keyof Sums;
+  open: Totals;
+  won: Totals;
+  openCount: number;
+  wonCount: number;
   tone?: string;
 }) {
-  const rows = [...totals.entries()].filter(([, t]) => t[field] !== 0);
+  const rows = [...open.entries()].filter(([, t]) => t[field] !== 0);
+  const wonRows = [...won.entries()].filter(([, t]) => t[field] !== 0);
   return (
     <div className="min-w-0 px-4 py-3">
       <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</div>
@@ -121,8 +135,49 @@ function SummaryStat({
         ))
       )}
       <div className="text-[11px] text-slate-500">
-        {count} opportunit{count === 1 ? "y" : "ies"}
+        Open pipeline · {openCount} opportunit{openCount === 1 ? "y" : "ies"}
       </div>
+      <div className="mt-1 truncate border-t border-slate-100 pt-1 text-[11px] tabular-nums text-slate-500">
+        Won ({wonCount}):{" "}
+        <span className="demo-blur">
+          {wonRows.length ? wonRows.map(([currency, t]) => `${formatAmount(t[field])}${currency === "—" ? "" : ` ${currency}`}`).join(" · ") : "—"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// The expected margin, split live as the form is filled in: HTP42's part is
+// calculated (5% of the expert cost, at least EUR 100 per expert day); the
+// partners' part is what remains.
+function MarginSplit({ value, margin, days, currency }: { value: string; margin: string; days: string; currency: string }) {
+  const num = (v: string) => (v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+  const split = splitOpportunityMargin(num(value), num(margin), num(days));
+  if (!split) return null;
+  const v = num(value);
+  const m = num(margin) ?? 0;
+  return (
+    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Expected HTP42 margin</div>
+          <div className="text-sm font-semibold tabular-nums text-brand-700">{formatMoney(split.htp42, currency)}</div>
+        </div>
+        <div>
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Expected partner margin</div>
+          <div className="text-sm font-semibold tabular-nums text-emerald-700">{formatMoney(split.partner, currency)}</div>
+        </div>
+      </div>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+        Calculated: HTP42 takes 5% of the expert cost ({formatAmount(Math.max(0, (v ?? 0) - m))}), with a minimum of €100 per
+        expert day; the rest of the margin goes to the partners.{" "}
+        {split.usedMinimum
+          ? "Here the €100 per day minimum applies."
+          : split.minimumApplied
+            ? "Here the 5% applies."
+            : "Add the expert days to apply the €100 per day minimum."}
+        {v != null && m > v ? " The margin is larger than the value: check the figures." : ""}
+      </p>
     </div>
   );
 }
@@ -254,7 +309,7 @@ export function OpportunitiesClient({
       setError("A title is required.");
       return;
     }
-    for (const [name, v] of [["Estimated value", form.estimatedValue], ["Expected benefit", form.expectedBenefit]]) {
+    for (const [name, v] of [["Estimated value", form.estimatedValue], ["Expected margin", form.expectedBenefit], ["Expert days", form.estimatedDays]]) {
       if (v !== "" && !Number.isFinite(Number(v))) {
         setError(`${name}: enter a number, e.g. 144,000.00`);
         return;
@@ -272,6 +327,7 @@ export function OpportunitiesClient({
         description: form.description,
         estimatedValue: form.estimatedValue === "" ? null : Number(form.estimatedValue),
         expectedBenefit: form.expectedBenefit === "" ? null : Number(form.expectedBenefit),
+        estimatedDays: form.estimatedDays === "" ? null : Number(form.estimatedDays),
         currency: form.currency,
         expectedStart: form.expectedStart || null,
       };
@@ -372,11 +428,10 @@ export function OpportunitiesClient({
       <div className="min-w-0 space-y-3">
         {/* Summary of what is listed below (follows the client, stage, status
             and search filters). Lost opportunities are left out. */}
-        <div className="grid divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
-          <SummaryStat label="Open pipeline · value" count={open.length} totals={openTotals} field="value" />
-          <SummaryStat label="Open pipeline · expected benefit" count={open.length} totals={openTotals} field="benefit" tone="text-emerald-700" />
-          <SummaryStat label="Won · value" count={won.length} totals={wonTotals} field="value" />
-          <SummaryStat label="Won · expected benefit" count={won.length} totals={wonTotals} field="benefit" tone="text-emerald-700" />
+        <div className="grid divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <SummaryStat label="Value" field="value" open={openTotals} won={wonTotals} openCount={open.length} wonCount={won.length} />
+          <SummaryStat label="Expected HTP42 margin" field="htp42" open={openTotals} won={wonTotals} openCount={open.length} wonCount={won.length} tone="text-brand-700" />
+          <SummaryStat label="Expected partner margin" field="partner" open={openTotals} won={wonTotals} openCount={open.length} wonCount={won.length} tone="text-emerald-700" />
         </div>
         <FilterBar>
           <SearchInput
@@ -427,11 +482,16 @@ export function OpportunitiesClient({
                       <div className="font-semibold tabular-nums text-slate-800 demo-blur">
                         {money(o.estimatedValue, o.currency)}
                       </div>
-                      {o.expectedBenefit != null ? (
-                        <div className="tabular-nums text-emerald-700 demo-blur" title="Expected benefit">
-                          Benefit {money(o.expectedBenefit, o.currency)}
-                        </div>
-                      ) : null}
+                      {(() => {
+                        const split = splitOpportunityMargin(o.estimatedValue, o.expectedBenefit, o.estimatedDays);
+                        return split ? (
+                          <div className="mt-0.5 tabular-nums demo-blur" title="Expected margin: HTP42's part and the partners' part">
+                            <span className="text-brand-700">HTP42 {formatAmount(split.htp42)}</span>
+                            <span className="text-slate-300"> · </span>
+                            <span className="text-emerald-700">Partner {formatAmount(split.partner)}</span>
+                          </div>
+                        ) : null;
+                      })()}
                       {o.expectedStart ? (
                         <div className="text-[11px] text-slate-400">starts {o.expectedStart}</div>
                       ) : null}
@@ -560,17 +620,17 @@ export function OpportunitiesClient({
             ))}
           </FormSelect>
           <FormAmountField
-            label="Expected benefit"
+            label="Expected margin (total)"
             value={form.expectedBenefit}
             onChange={(v) => updateField("expectedBenefit", v)}
-            hint={
-              <span className="text-slate-400">
-                HTP42&apos;s expected margin, in the same currency
-                {Number(form.estimatedValue) > 0 && Number(form.expectedBenefit) > 0
-                  ? ` · ${((Number(form.expectedBenefit) / Number(form.estimatedValue)) * 100).toFixed(1)}% of the value`
-                  : ""}
-              </span>
-            }
+            hint={<span className="text-slate-400">Value minus expert cost, in the same currency.</span>}
+          />
+          <FormField
+            label="Expert days"
+            value={form.estimatedDays}
+            onChange={(v) => updateField("estimatedDays", v)}
+            type="number"
+            hint={<span className="text-slate-400">For the €100 per day minimum of the HTP42 fee.</span>}
           />
           <DateField
             label="Expected start"
@@ -579,6 +639,7 @@ export function OpportunitiesClient({
             placeholder="Pick a date"
           />
         </div>
+        <MarginSplit value={form.estimatedValue} margin={form.expectedBenefit} days={form.estimatedDays} currency={form.currency} />
         <div className="mt-3">
           <FormTextarea
             label="Description"

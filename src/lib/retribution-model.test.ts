@@ -8,6 +8,7 @@ import {
   fractionBefore,
   HTP42,
   normalizeAllocations,
+  splitOpportunityMargin,
   UNASSIGNED,
   type ExpertInput,
 } from "./retribution-model";
@@ -181,6 +182,25 @@ describe("fixed price edge cases", () => {
     const r = computeProject({ kind: "fixed", contractEur: 50000, experts: [expert({ expertRateEur: 0 })] }, setup);
     expect(r.projected.fee).toBe(10000); // 100 days at the minimum
     expect(r.warnings.join(" ")).toMatch(/no day rate/);
+  });
+});
+
+describe("opportunity margin split", () => {
+  it("uses the 5% fee when it is above the daily minimum", () => {
+    // value 300,000, margin 60,000 -> expert cost 240,000 -> 5% = 12,000; 100 days x 100 = 10,000
+    expect(splitOpportunityMargin(300000, 60000, 100)).toEqual({ htp42: 12000, partner: 48000, minimumApplied: true, usedMinimum: false });
+  });
+  it("uses the EUR 100 per day minimum when 5% is lower", () => {
+    // 120 days at 1,200: cost 144,000 -> 5% = 7,200; minimum 12,000
+    expect(splitOpportunityMargin(168000, 24000, 120)).toEqual({ htp42: 12000, partner: 12000, minimumApplied: true, usedMinimum: true });
+  });
+  it("falls back to 5% alone when no days are given, and says so", () => {
+    expect(splitOpportunityMargin(168000, 24000, null)).toEqual({ htp42: 7200, partner: 16800, minimumApplied: false, usedMinimum: false });
+  });
+  it("never gives HTP42 more than the margin, and returns nothing without a margin", () => {
+    expect(splitOpportunityMargin(100000, 5000, 200)).toEqual({ htp42: 5000, partner: 0, minimumApplied: true, usedMinimum: true });
+    expect(splitOpportunityMargin(100000, null, 10)).toBeNull();
+    expect(splitOpportunityMargin(100000, 0, 10)).toBeNull();
   });
 });
 

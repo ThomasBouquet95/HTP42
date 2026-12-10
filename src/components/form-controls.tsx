@@ -114,7 +114,11 @@ export function FormAmountField({
           setText(value);
           // Select the number so typing replaces it.
           const el = e.currentTarget;
-          requestAnimationFrame(() => el.select());
+          // Only if the field is still focused: select() focuses the input, so
+          // calling it after the user has tabbed on would pull the cursor back.
+          requestAnimationFrame(() => {
+            if (document.activeElement === el) el.select();
+          });
         }}
         onChange={(e) => {
           const raw = e.target.value;
