@@ -10,7 +10,11 @@ export function PageTabs({ tabs }: { tabs: { href: string; label: string }[] }) 
   return (
     <div role="tablist" className="mb-4 flex items-center gap-5 border-b border-slate-200">
       {tabs.map((t) => {
-        const active = pathname === t.href || pathname.startsWith(`${t.href}/`);
+        // The longest matching tab wins, so /admin/members/kpis lights up its
+        // own tab and not also Members.
+        const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+        const best = tabs.filter((x) => matches(x.href)).sort((x, y) => y.href.length - x.href.length)[0];
+        const active = best?.href === t.href;
         return (
           <Link
             key={t.href}
@@ -33,6 +37,7 @@ export function PageTabs({ tabs }: { tabs: { href: string; label: string }[] }) 
 export const NETWORK_TABS = [
   { href: "/admin/members", label: "Members" },
   { href: "/admin/candidates", label: "Candidates" },
+  { href: "/admin/members/kpis", label: "Network KPIs" },
 ];
 export const PROJECT_TABS = [
   { href: "/admin/projects", label: "Projects" },
