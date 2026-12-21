@@ -15,7 +15,7 @@ const schema = z.object({
   match: z
     .union([
       z.object({
-        kind: z.enum(["member", "vendor"]),
+        kind: z.enum(["member", "vendor", "payment"]),
         id: z.string().min(1).max(64),
         label: z.string().max(300).default(""),
       }),

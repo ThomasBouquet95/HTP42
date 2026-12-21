@@ -10,7 +10,7 @@ export const maxDuration = 120;
 
 const schema = z.object({
   items: z
-    .array(z.object({ kind: z.enum(["member", "vendor"]), id: z.string().min(1).max(64) }))
+    .array(z.object({ kind: z.enum(["member", "vendor", "payment"]), id: z.string().min(1).max(64) }))
     .min(1)
     .max(300),
 });

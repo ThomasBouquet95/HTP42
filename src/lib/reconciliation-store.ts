@@ -21,7 +21,7 @@ export type FulllReconRow = {
   codeJournal: string;
   commentaire: string;
   matchStatus: ReconMatchStatus;
-  matchedKind: "member" | "vendor" | "";
+  matchedKind: "member" | "vendor" | "payment" | "";
   matchedInvoiceId: string;
   matchedLabel: string;
   sentToFulllAt: string;
@@ -41,7 +41,7 @@ export type NewReconRow = {
   codeJournal: string;
   commentaire: string;
   matchStatus: ReconMatchStatus;
-  matchedKind: "member" | "vendor" | "";
+  matchedKind: "member" | "vendor" | "payment" | "";
   matchedInvoiceId: string;
   matchedLabel: string;
 };
@@ -214,7 +214,7 @@ export async function createReconRows(rows: NewReconRow[]): Promise<number> {
 export type ReconRowPatch = Partial<{
   commentaire: string;
   matchStatus: ReconMatchStatus;
-  matchedKind: "member" | "vendor" | "";
+  matchedKind: "member" | "vendor" | "payment" | "";
   matchedInvoiceId: string;
   matchedLabel: string;
   sentToFulllAt: string;
@@ -298,6 +298,22 @@ export function buildCandidates(input: {
     // The member's own company name(s) (legal entity / billing company) that a
     // bank libellé may use instead of their personal name.
     aliases?: string[];
+    // The number printed on the invoice itself (read from the PDF), if known.
+    invoiceNumber?: string;
+  }[];
+  // Outflow payments recorded straight on the Payments page with their invoice
+  // PDF, i.e. NOT created from a member's portal submission and not the mirror
+  // of an imported vendor invoice (both of those are already candidates).
+  payments?: {
+    id: string;
+    beneficiary: string;
+    memberName: string;
+    aliases: string[];
+    invoiceReference: string;
+    projectCode: string;
+    amountEur: number | null;
+    dateIso: string | null;
+    pdf: { url: string; filename: string } | null;
   }[];
   vendorInvoices: {
     id: string;
@@ -327,11 +343,26 @@ export function buildCandidates(input: {
       id: m.id,
       label: m.memberName,
       reference: [m.invoiceCode, m.projectCode].filter(Boolean).join(" "),
+      refs: [m.invoiceCode, m.invoiceNumber ?? "", m.projectCode].filter(Boolean),
       aliases: (m.aliases ?? []).filter(Boolean),
       amountEur: eur,
       dateIso: m.submissionDate,
       pdfUrl: m.pdf?.url ?? null,
       pdfFilename: m.pdf?.filename ?? null,
+    });
+  }
+  for (const pay of input.payments ?? []) {
+    out.push({
+      kind: "payment",
+      id: pay.id,
+      label: pay.memberName || pay.beneficiary,
+      reference: [pay.invoiceReference, pay.projectCode].filter(Boolean).join(" "),
+      refs: [pay.invoiceReference, pay.projectCode].filter(Boolean),
+      aliases: [pay.beneficiary, ...pay.aliases].filter(Boolean),
+      amountEur: pay.amountEur,
+      dateIso: pay.dateIso,
+      pdfUrl: pay.pdf?.url ?? null,
+      pdfFilename: pay.pdf?.filename ?? null,
     });
   }
   for (const v of input.vendorInvoices) {

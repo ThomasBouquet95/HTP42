@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const kind = url.searchParams.get("kind");
   const id = url.searchParams.get("id") ?? "";
-  if ((kind !== "member" && kind !== "vendor") || !id) {
+  if ((kind !== "member" && kind !== "vendor" && kind !== "payment") || !id) {
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
   }
 

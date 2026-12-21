@@ -89,6 +89,25 @@ describe("matchTransaction", () => {
     kind: "member", id: "x", label: "", reference: "", amountEur: null, dateIso: null, pdfUrl: null, pdfFilename: null, ...over,
   });
 
+  it("finds each reference on its own in the libellé (invoice number, project code)", () => {
+    const t = { ...txn, libelle: "LEADING EDGE I T LTD AGX-2026-15 4431", debit: 30600 };
+    const r = matchTransaction(t, [
+      cand({ id: "pay", kind: "payment", label: "Jai Parmar", aliases: ["Leading Edge IT Limited"], reference: "4431 AGX-2026-15", refs: ["4431", "AGX-2026-15"], amountEur: 30600, dateIso: "2026-06-01" }),
+      cand({ id: "near", label: "Someone Else", reference: "INV-9", amountEur: 30500, dateIso: "2026-06-01" }),
+    ]);
+    expect(r.status).toBe("found");
+    expect(r.best?.id).toBe("pay");
+    expect(r.best?.refMatch).toBe(true);
+  });
+
+  it("matches a reference the bank glued together, but not short numeric ones", () => {
+    const t = { ...txn, libelle: "PAUL RANKIN IT RE00083 123", debit: 9365.63 };
+    const hit = matchTransaction(t, [cand({ id: "a", label: "Matej Srubar", refs: ["RE-00083"], amountEur: 9365.63, dateIso: "2026-06-01" })]);
+    expect(hit.best?.refMatch).toBe(true);
+    const miss = matchTransaction(t, [cand({ id: "b", label: "Matej Srubar", refs: ["123"], amountEur: 9365.63, dateIso: "2026-06-01" })]);
+    expect(miss.best?.refMatch).toBe(false);
+  });
+
   it("auto-accepts a single confident match (amount + name/ref)", () => {
     const r = matchTransaction(txn, [
       cand({ id: "inv1", label: "Born Djurhuus Consulting", reference: "ECS-2026-04", amountEur: 5000, dateIso: "2026-05-28" }),

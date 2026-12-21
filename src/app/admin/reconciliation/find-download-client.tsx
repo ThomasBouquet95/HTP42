@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/form-controls";
 
 type Match = {
-  kind: "member" | "vendor";
+  kind: "member" | "vendor" | "payment";
   id: string;
   label: string;
   reference: string;
@@ -74,7 +74,7 @@ export function FindDownloadClient({ accountantEmail }: { accountantEmail: strin
 
   // Unique selected {kind,id} (same invoice can match several lines).
   const selectedItems = useMemo(() => {
-    const map = new Map<string, { kind: "member" | "vendor"; id: string }>();
+    const map = new Map<string, { kind: "member" | "vendor" | "payment"; id: string }>();
     for (const r of results ?? []) {
       if (r.match && r.match.hasPdf && selected.has(keyOf(r.match))) {
         map.set(keyOf(r.match), { kind: r.match.kind, id: r.match.id });

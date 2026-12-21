@@ -18,10 +18,14 @@ export type FulllTxn = {
 };
 
 export type ReconCandidate = {
-  kind: "member" | "vendor";
+  kind: "member" | "vendor" | "payment";
   id: string;
   label: string; // counterparty (member name / vendor)
-  reference: string; // invoiceCode / invoiceNumber
+  reference: string; // invoiceCode / invoiceNumber (shown in the picker)
+  // Every reference the bank libellé might quote for this invoice: our invoice
+  // code, the number printed on the invoice, the project code. Each is looked
+  // for on its own. Falls back to `reference` when absent.
+  refs?: string[];
   // Extra names the bank libellé might use instead of `label` — e.g. a network
   // member's own company ("Little Cube Consulting" for Jennifer). Matched on too.
   aliases?: string[];
@@ -273,9 +277,20 @@ function tokensOf(s: string): string[] {
 export function scoreCandidate(txn: FulllTxn, c: ReconCandidate): ScoredCandidate {
   const amountOk = amountMatches(txn.debit, c.amountEur);
   const libN = normalizeText(txn.libelle);
-  const refN = normalizeText(c.reference);
-  // Reference hit: the invoice ref/number appears in the libellé (strong).
-  const refMatch = refN.length >= 3 && libN.includes(refN);
+  // Reference hit: one of the invoice's references appears in the libellé as
+  // whole words (strong). Each reference is tested on its own, so "AGX-2026-15
+  // 4431" matches an invoice numbered 4431 or a project AGX-2026-15. Purely
+  // numeric references need four digits, so "07" or "123" can't match by luck.
+  const padded = ` ${libN} `;
+  const refMatch = (c.refs?.length ? c.refs : [c.reference]).some((r) => {
+    const refN = normalizeText(r);
+    if (refN.length < 3 || (/^\d+$/.test(refN) && refN.length < 4)) return false;
+    if (padded.includes(` ${refN} `)) return true;
+    // Banks often strip separators ("RE00083"); long references are distinctive
+    // enough to be looked for glued together as well.
+    const glued = refN.replace(/ /g, "");
+    return glued.length >= 6 && libN.replace(/ /g, "").includes(glued);
+  });
   // Name hit: a significant counterparty token (the person's name OR one of
   // their company aliases) appears in the libellé. Dedup tokens so a name that
   // also appears as an alias isn't double-counted.

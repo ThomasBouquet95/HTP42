@@ -465,7 +465,7 @@ function ReconRow({
                 {r.matchedInvoiceId ? (
                   <div className="mt-1 flex items-center gap-2 text-xs">
                     <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700 ring-1 ring-sky-200">
-                      {r.matchedKind === "member" ? "Member invoice" : "Vendor invoice"}
+                      {r.matchedKind === "member" ? "Member invoice" : r.matchedKind === "payment" ? "Payment invoice" : "Vendor invoice"}
                     </span>
                     <span className="text-slate-700">{r.matchedLabel}</span>
                     <button type="button" onClick={onClearMatch} className="text-[11px] text-slate-400 hover:text-rose-600">
@@ -571,7 +571,7 @@ function Legend({ cls, label }: { cls: string; label: string }) {
 }
 
 type Candidate = {
-  kind: "member" | "vendor";
+  kind: "member" | "vendor" | "payment";
   id: string;
   label: string;
   reference: string;
@@ -636,7 +636,7 @@ function MatchModal({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-                    {c.kind === "member" ? "Member" : "Vendor"}
+                    {c.kind === "member" ? "Member" : c.kind === "payment" ? "Payment" : "Vendor"}
                   </span>
                   <span className="truncate font-medium text-slate-800">{c.label || "—"}</span>
                   {!c.hasPdf ? <span className="text-[11px] text-rose-500">no PDF</span> : null}
