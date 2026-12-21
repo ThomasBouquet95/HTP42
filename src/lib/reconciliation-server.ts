@@ -90,7 +90,18 @@ export async function resolveInvoicePdf(
 ): Promise<ResolvedPdf | null> {
   if (kind === "payment") {
     const p = await getPaymentById(id);
-    if (!p?.invoicePdf) return null;
+    // Same scope as the candidate pool: only supplier-side payments that hold
+    // their own invoice. Anything else on the Payments page (client receipts,
+    // rejected or canceled lines) is not reachable from reconciliation.
+    if (
+      !p?.invoicePdf ||
+      p.direction !== "Outflow" ||
+      p.paymentStatus === "Rejected" ||
+      p.paymentStatus === "Canceled" ||
+      p.memberInvoiceRecordIds.length > 0
+    ) {
+      return null;
+    }
     return {
       url: p.invoicePdf.url,
       filename: p.invoicePdf.filename || "invoice.pdf",
