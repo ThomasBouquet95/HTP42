@@ -92,12 +92,36 @@ describe("matchTransaction", () => {
   it("finds each reference on its own in the libellé (invoice number, project code)", () => {
     const t = { ...txn, libelle: "LEADING EDGE I T LTD AGX-2026-15 4431", debit: 30600 };
     const r = matchTransaction(t, [
-      cand({ id: "pay", kind: "payment", label: "Jai Parmar", aliases: ["Leading Edge IT Limited"], reference: "4431 AGX-2026-15", refs: ["4431", "AGX-2026-15"], amountEur: 30600, dateIso: "2026-06-01" }),
+      cand({ id: "pay", kind: "payment", label: "Jai Parmar", aliases: ["Leading Edge IT Limited"], reference: "4431 AGX-2026-15", refs: ["4431"], projectRef: "AGX-2026-15", amountEur: 30600, dateIso: "2026-06-01" }),
       cand({ id: "near", label: "Someone Else", reference: "INV-9", amountEur: 30500, dateIso: "2026-06-01" }),
     ]);
     expect(r.status).toBe("found");
     expect(r.best?.id).toBe("pay");
     expect(r.best?.refMatch).toBe(true);
+  });
+
+  it("picks the invoice whose own number is quoted over a sibling on the same project", () => {
+    const t = { ...txn, date: "2026-11-26", libelle: "PAUL RANKIN IT AGX-2026-07 RE-00083", debit: 9365.63 };
+    const sib = { label: "Matej Srubar", aliases: ["Paul Rankin IT"], projectRef: "AGX-2026-07" };
+    const r = matchTransaction(t, [
+      cand({ ...sib, id: "p746", kind: "payment", refs: ["RE-00083"], amountEur: 9365.63, dateIso: "2026-11-26" }),
+      cand({ ...sib, id: "p427", kind: "payment", refs: ["RE-00069"], amountEur: 9365.63, dateIso: "2026-11-20" }),
+    ]);
+    expect(r.status).toBe("found");
+    expect(r.best?.id).toBe("p746");
+  });
+
+  it("singles out the payment among other invoices of a similar amount", () => {
+    const t = { ...txn, date: "2026-12-05", libelle: "LEADING EDGE I T LTD AGX-2026-15 4431", debit: 30600 };
+    const r = matchTransaction(t, [
+      cand({ id: "pay", kind: "payment", label: "Consultant A", aliases: ["LEADING EDGE I T LTD AGX-2026-15", "Leading Edge IT Limited"], refs: ["4431"], projectRef: "AGX-2026-15", amountEur: 30600, dateIso: "2026-12-05" }),
+      cand({ id: "m1", label: "Consultant B", refs: ["INV-B-1"], projectRef: "AGX-2026-14", amountEur: 30400, dateIso: "2026-12-04" }),
+      cand({ id: "m2", label: "Consultant C", refs: ["INV-C-1"], projectRef: "AGX-2026-13", amountEur: 31000, dateIso: "2026-10-28" }),
+      cand({ id: "m3", label: "Consultant D", refs: ["INV-D-1"], projectRef: "AGX-2026-04", amountEur: 30937.5, dateIso: "2026-10-05" }),
+      cand({ id: "m4", label: "Consultant E", refs: ["INV-E-1"], projectRef: "PFB-2026-05", amountEur: 31050, dateIso: "2026-11-29" }),
+    ]);
+    expect(r.status).toBe("found");
+    expect(r.best?.id).toBe("pay");
   });
 
   it("matches a reference the bank glued together, but not short numeric ones", () => {

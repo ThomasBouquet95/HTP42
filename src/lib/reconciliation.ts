@@ -26,6 +26,9 @@ export type ReconCandidate = {
   // code, the number printed on the invoice, the project code. Each is looked
   // for on its own. Falls back to `reference` when absent.
   refs?: string[];
+  // The project code. Quoted in many libellés, but shared by every invoice of
+  // the same project, so it counts for less than the invoice's own reference.
+  projectRef?: string;
   // Extra names the bank libellé might use instead of `label` — e.g. a network
   // member's own company ("Little Cube Consulting" for Jennifer). Matched on too.
   aliases?: string[];
@@ -282,7 +285,7 @@ export function scoreCandidate(txn: FulllTxn, c: ReconCandidate): ScoredCandidat
   // 4431" matches an invoice numbered 4431 or a project AGX-2026-15. Purely
   // numeric references need four digits, so "07" or "123" can't match by luck.
   const padded = ` ${libN} `;
-  const refMatch = (c.refs?.length ? c.refs : [c.reference]).some((r) => {
+  const quoted = (r: string) => {
     const refN = normalizeText(r);
     if (refN.length < 3 || (/^\d+$/.test(refN) && refN.length < 4)) return false;
     if (padded.includes(` ${refN} `)) return true;
@@ -290,7 +293,10 @@ export function scoreCandidate(txn: FulllTxn, c: ReconCandidate): ScoredCandidat
     // enough to be looked for glued together as well.
     const glued = refN.replace(/ /g, "");
     return glued.length >= 6 && libN.replace(/ /g, "").includes(glued);
-  });
+  };
+  const ownRefMatch = (c.refs?.length ? c.refs : [c.reference]).some(quoted);
+  const projectRefMatch = !!c.projectRef && quoted(c.projectRef);
+  const refMatch = ownRefMatch || projectRefMatch;
   // Name hit: a significant counterparty token (the person's name OR one of
   // their company aliases) appears in the libellé. Dedup tokens so a name that
   // also appears as an alias isn't double-counted.
@@ -304,7 +310,8 @@ export function scoreCandidate(txn: FulllTxn, c: ReconCandidate): ScoredCandidat
 
   let score = 0;
   if (amountOk) score += 45;
-  if (refMatch) score += 40;
+  if (ownRefMatch) score += 40;
+  else if (projectRefMatch) score += 15;
   score += Math.min(nameHits, 3) * 12; // up to 36
   if (dateOk) score += 15;
   else if (daysApart != null && Math.abs(daysApart) <= 200) score += 5;
