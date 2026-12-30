@@ -11,8 +11,10 @@ export type WeekState = "A" | "P" | "N"; // free, partly free, busy
 export const WEEK_STATES: WeekState[] = ["A", "P", "N"];
 export const WEEK_LABEL: Record<WeekState, string> = { A: "Free", P: "Partly", N: "Busy" };
 
-// About six months.
-export const WEEKS_AHEAD = 26;
+// How far ahead members plan, counted in months from the current week's, and how
+// many of those months fit on one page of the home card.
+export const MONTHS_AHEAD = 12;
+export const MONTHS_PER_PAGE = 6;
 // How many of the coming weeks decide the one-word status shown to the team.
 const STATUS_WEEKS = 4;
 // Days a week on projects from which a week counts as partly taken, or full.
@@ -28,10 +30,15 @@ export type WeekStaffing = {
   status: string;
 };
 
-// The Mondays of this week and the following ones.
-export function upcomingMondays(today: string, count = WEEKS_AHEAD): string[] {
+const monthIndex = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7));
+
+// The Mondays from this week to the end of the last month ahead. Whole months,
+// so a page of the home card never cuts one in two.
+export function upcomingMondays(today: string, months = MONTHS_AHEAD): string[] {
+  const out: string[] = [];
   const first = mondayOf(today);
-  return Array.from({ length: count }, (_, i) => addWeeksIso(first, i));
+  for (let m = first; monthIndex(m) < monthIndex(first) + months; m = addWeeksIso(m, 1)) out.push(m);
+  return out;
 }
 
 const addDays = (iso: string, days: number) => {
@@ -139,13 +146,13 @@ export function overallStatus(values: WeekState[]): "Available" | "Partial" | "N
 }
 
 // Weeks grouped under the month their Monday falls in, in order.
-export function groupByMonth<T extends { monday: string }>(weeks: T[]): { key: string; label: string; weeks: T[] }[] {
-  const out: { key: string; label: string; weeks: T[] }[] = [];
+export function groupByMonth<T extends { monday: string }>(weeks: T[]): { key: string; label: string; year: string; weeks: T[] }[] {
+  const out: { key: string; label: string; year: string; weeks: T[] }[] = [];
   for (const w of weeks) {
     const key = w.monday.slice(0, 7);
     let group = out[out.length - 1];
     if (!group || group.key !== key) {
-      group = { key, label: parseIsoDate(w.monday).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), weeks: [] };
+      group = { key, label: parseIsoDate(w.monday).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), year: key.slice(0, 4), weeks: [] };
       out.push(group);
     }
     group.weeks.push(w);

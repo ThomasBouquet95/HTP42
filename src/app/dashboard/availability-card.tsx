@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { WEEK_LABEL, WEEK_STATES, groupByMonth, weekLabel, type WeekState } from "@/lib/availability-weeks";
+import { MONTHS_PER_PAGE, WEEK_LABEL, WEEK_STATES, groupByMonth, weekLabel, type WeekState } from "@/lib/availability-weeks";
 import { formatHumanDate } from "@/lib/dates";
 
 type Week = { monday: string; auto: WeekState; value: WeekState };
@@ -16,7 +16,7 @@ const DOT: Record<WeekState, string> = { A: "bg-emerald-500", P: "bg-amber-500",
 const NOTE_MAX = 200;
 const nextState = (s: WeekState): WeekState => WEEK_STATES[(WEEK_STATES.indexOf(s) + 1) % WEEK_STATES.length];
 
-// The coming six months, one square per week. They start from the user's staffings; a
+// The coming year, one square per week, six months at a time. They start from the user's staffings; a
 // click on a week changes it (free, partly, busy), and Save tells the team.
 export function AvailabilityCard({
   initialWeeks,
@@ -35,6 +35,13 @@ export function AvailabilityCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  const [page, setPage] = useState(0);
+
+  const months = groupByMonth(weeks);
+  const pages = Math.max(1, Math.ceil(months.length / MONTHS_PER_PAGE));
+  const visible = months.slice(page * MONTHS_PER_PAGE, (page + 1) * MONTHS_PER_PAGE);
+  const from = visible[0];
+  const to = visible[visible.length - 1];
 
   const confirmed = !!updatedOn;
   const dirty = note.trim() !== savedNote || weeks.some((w, i) => w.value !== savedWeeks[i]?.value);
@@ -98,9 +105,20 @@ export function AvailabilityCard({
         </span>
       </div>
 
+      {pages > 1 && from && to ? (
+        <div className="mt-2 flex items-center gap-1">
+          <span className="flex-1 text-[11px] font-medium text-slate-700" aria-live="polite">
+            {from.label}
+            {from.year === to.year ? "" : ` ${from.year}`} to {to.label} {to.year}
+          </span>
+          <PageArrow direction="previous" disabled={page === 0} onClick={() => setPage(page - 1)} />
+          <PageArrow direction="next" disabled={page === pages - 1} onClick={() => setPage(page + 1)} />
+        </div>
+      ) : null}
+
       {/* One row per month, one square per week (the number is its Monday). */}
-      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1" role="group" aria-label="Your availability for the coming weeks">
-        {groupByMonth(weeks).map((g) => (
+      <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1" role="group" aria-label="Your availability for the coming weeks">
+        {visible.map((g) => (
           <div key={g.key} className="flex min-w-0 items-center gap-1">
             <button
               type="button"
@@ -150,7 +168,11 @@ export function AvailabilityCard({
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">
-        <input
+        {/* On a phone every field is set at 16px, or iOS zooms the page when it
+            is tapped. Here that is far larger than the card around it, so the
+            field is drawn at three quarters of its size: 12px to the eye. */}
+        <span className="relative block min-w-0 flex-1 max-sm:h-8 max-sm:overflow-hidden">
+          <input
           type="text"
           value={note}
           maxLength={NOTE_MAX}
@@ -163,8 +185,9 @@ export function AvailabilityCard({
           }}
           aria-label="Details"
           placeholder="Details, e.g. 3 days a week"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500/20 max-sm:absolute max-sm:left-0 max-sm:top-0 max-sm:h-[133.33%] max-sm:w-[133.33%] max-sm:origin-top-left max-sm:scale-75"
         />
+        </span>
         <button
           type="button"
           onClick={() => void save()}
@@ -175,5 +198,31 @@ export function AvailabilityCard({
         </button>
       </div>
     </section>
+  );
+}
+
+function PageArrow({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "previous" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const label = direction === "next" ? "Next six months" : "Previous six months";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:border-slate-200"
+    >
+      <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={direction === "next" ? "M7.5 4.5 13 10l-5.5 5.5" : "M12.5 4.5 7 10l5.5 5.5"} />
+      </svg>
+    </button>
   );
 }

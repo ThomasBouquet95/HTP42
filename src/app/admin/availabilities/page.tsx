@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { PageTabs, NETWORK_TABS } from "@/components/page-tabs";
-import { listAllMembers, listAllStaffings } from "@/lib/airtable";
+import { DEFAULT_NETWORK_LEVEL, NETWORK_LEVELS, listAllMembers, listAllStaffings } from "@/lib/airtable";
 import { autoWeeks, effectiveWeeks, parseStoredWeeks, upcomingMondays, type WeekStaffing } from "@/lib/availability-weeks";
 import { AvailabilitiesClient, type AvailabilityRow } from "./availabilities-client";
 
@@ -45,14 +45,15 @@ export default async function AdminAvailabilitiesPage() {
         id: m.id,
         name: m.fullName || m.memberCode,
         code: m.memberCode,
-        level: m.networkLevel || "Guest",
+        level: m.networkLevel || DEFAULT_NETWORK_LEVEL,
         title: m.title,
         note: m.availability,
         confirmedOn: confirmed ? m.lastAvailabilityCheck : "",
         weeks: weeks.map((w) => ({ monday: w.monday, value: w.value, changed: w.value !== w.auto })),
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    // Highest grade first (Platinum to Guest), then by name.
+    .sort((a, b) => NETWORK_LEVELS.indexOf(b.level) - NETWORK_LEVELS.indexOf(a.level) || a.name.localeCompare(b.name));
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">

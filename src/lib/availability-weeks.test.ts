@@ -14,9 +14,11 @@ const today = "2026-12-30"; // a Wednesday
 const mondays = upcomingMondays(today);
 
 describe("week availability", () => {
-  it("lists this week's Monday and the following ones, about six months", () => {
-    expect(mondays).toHaveLength(26);
+  it("lists this week's Monday and the following ones, for twelve whole months", () => {
     const groups = groupByMonth(mondays.map((monday) => ({ monday })));
+    expect(groups).toHaveLength(12);
+    expect(mondays[mondays.length - 1]).toBe("2027-11-29");
+    expect(groups.map((g) => g.year).slice(0, 2)).toEqual(["2026", "2027"]);
     expect(groups.map((g) => g.label).slice(0, 3)).toEqual(["Dec", "Jan", "Feb"]);
     expect(groups[1].weeks.map((w) => w.monday)).toEqual(["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
     expect(mondays[0]).toBe("2026-12-28");

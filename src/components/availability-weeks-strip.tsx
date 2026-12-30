@@ -1,4 +1,4 @@
-import { WEEK_LABEL, groupByMonth, parseStoredWeeks, weekLabel, type WeekState } from "@/lib/availability-weeks";
+import { MONTHS_PER_PAGE, WEEK_LABEL, groupByMonth, parseStoredWeeks, weekLabel, type WeekState } from "@/lib/availability-weeks";
 import { mondayOf } from "@/lib/dates";
 
 const CELL: Record<WeekState, string> = {
@@ -9,7 +9,7 @@ const CELL: Record<WeekState, string> = {
 
 // Read-only view of the weeks a member confirmed on their home page, from this
 // week on: one group per month, one square per week (the number is its
-// Monday). Renders nothing when they have not answered.
+// Monday). The first six months only. Renders nothing when they have not answered.
 export function AvailabilityWeeksStrip({ json, today }: { json: string; today: string }) {
   const snapshot = parseStoredWeeks(json).snapshot;
   const from = mondayOf(today);
@@ -20,7 +20,7 @@ export function AvailabilityWeeksStrip({ json, today }: { json: string; today: s
   if (weeks.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1">
-      {groupByMonth(weeks).map((g) => (
+      {groupByMonth(weeks).slice(0, MONTHS_PER_PAGE).map((g) => (
         <span key={g.key} className="inline-flex items-center gap-1">
           <span className="text-[11px] font-medium text-slate-500">{g.label}</span>
           {g.weeks.map(({ monday }) => (

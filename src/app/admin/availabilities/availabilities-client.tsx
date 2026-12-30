@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { PageHeader } from "@/components/page-header";
 import { WEEK_LABEL, WEEK_STATES, groupByMonth, weekLabel, type WeekState } from "@/lib/availability-weeks";
@@ -11,7 +11,7 @@ export type AvailabilityRow = {
   id: string;
   name: string;
   code: string;
-  level: string;
+  level: NetworkLevel;
   title: string;
   note: string;
   // Date the member last confirmed their weeks, or "" when the weeks shown are
@@ -20,43 +20,69 @@ export type AvailabilityRow = {
   weeks: { monday: string; value: WeekState; changed: boolean }[];
 };
 
-const CELL: Record<WeekState, string> = {
-  A: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  P: "border-amber-300 bg-amber-50 text-amber-900",
-  N: "border-rose-300 bg-rose-50 text-rose-900",
-};
-const DOT: Record<WeekState, string> = { A: "bg-emerald-500", P: "bg-amber-500", N: "bg-rose-500" };
+// Drawn as solid bars rather than numbered squares, so a year of weeks reads at
+// a glance: the free stretches are the ones that stand out.
+const BAR: Record<WeekState, string> = { A: "bg-emerald-400", P: "bg-amber-300", N: "bg-rose-300" };
 
-type Filter = "all" | "confirmed" | "free";
+type Run = { start: number; span: number; value: WeekState; from: string; to: string };
+
+// Neighbouring weeks in the same state, joined into one bar.
+function runsOf(weeks: AvailabilityRow["weeks"]): Run[] {
+  const out: Run[] = [];
+  weeks.forEach((w, i) => {
+    const last = out[out.length - 1];
+    if (last && last.value === w.value) {
+      last.span += 1;
+      last.to = w.monday;
+    } else {
+      out.push({ start: i, span: 1, value: w.value, from: w.monday, to: w.monday });
+    }
+  });
+  return out;
+}
+
+type Filter = "all" | "confirmed";
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "Everyone" },
-  { value: "free", label: "Free in the next 4 weeks" },
   { value: "confirmed", label: "Confirmed by the member" },
 ];
+
+const NAME_COL = "sticky left-0 z-10 w-40 shrink-0 border-r border-slate-200 px-3 sm:w-56 sm:px-4";
 
 export function AvailabilitiesClient({ rows }: { rows: AvailabilityRow[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
-  const months = useMemo(() => groupByMonth(rows[0]?.weeks ?? []), [rows]);
-  const shown = useMemo(() => {
+  const weeks = useMemo(() => rows[0]?.weeks ?? [], [rows]);
+  const months = useMemo(() => groupByMonth(weeks), [weeks]);
+  // Rows arrive ranked by grade; this only cuts them into one block per grade.
+  const grades = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (q && ![r.name, r.code, r.title, r.note].some((v) => v.toLowerCase().includes(q))) return false;
-      if (filter === "confirmed") return !!r.confirmedOn;
-      if (filter === "free") return r.weeks.slice(0, 4).some((w) => w.value !== "N");
-      return true;
-    });
+    const out: { level: NetworkLevel; rows: AvailabilityRow[] }[] = [];
+    for (const r of rows) {
+      if (q && ![r.name, r.code, r.title, r.note].some((v) => v.toLowerCase().includes(q))) continue;
+      if (filter === "confirmed" && !r.confirmedOn) continue;
+      const last = out[out.length - 1];
+      if (last?.level === r.level) last.rows.push(r);
+      else out.push({ level: r.level, rows: [r] });
+    }
+    return out;
   }, [rows, query, filter]);
   const confirmedCount = rows.filter((r) => r.confirmedOn).length;
+  const columns = { gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` };
+
+  // The month boundaries, behind every row.
+  const monthLines = (
+    <div className="pointer-events-none absolute inset-0 grid" style={columns} aria-hidden>
+      {months.map((g, i) => (
+        <span key={g.key} style={{ gridColumn: `span ${g.weeks.length}` }} className={i ? "border-l border-slate-200" : ""} />
+      ))}
+    </div>
+  );
 
   return (
     <>
       <PageHeader title="Availabilities" subtitle={`· ${rows.length} active members · ${confirmedCount} confirmed`} />
-      <p className="-mt-2 mb-4 max-w-3xl text-xs text-slate-500">
-        The coming six months, week by week. Each week comes from the member&apos;s staffings; weeks the member changed on
-        their home page carry a dot. Members who have not confirmed yet show their projects only.
-      </p>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input
@@ -82,79 +108,132 @@ export function AvailabilitiesClient({ rows }: { rows: AvailabilityRow[] }) {
             {f.label}
           </button>
         ))}
-        <span className="ml-auto flex items-center gap-3 text-[11px] text-slate-500">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 sm:ml-auto">
           {WEEK_STATES.map((s) => (
-            <span key={s} className="inline-flex items-center gap-1">
-              <span className={`h-1.5 w-1.5 rounded-full ${DOT[s]}`} aria-hidden />
+            <span key={s} className="inline-flex items-center gap-1.5">
+              <span className={`h-2.5 w-4 rounded-sm ${BAR[s]}`} aria-hidden />
               {WEEK_LABEL[s]}
             </span>
           ))}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-700" aria-hidden />
+            Set by the member
+          </span>
         </span>
       </div>
 
-      {shown.length === 0 ? (
+      {grades.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-xs text-slate-500">
           No member matches.
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full border-separate border-spacing-0 text-xs">
-            <thead>
-              <tr>
-                <th className="sticky left-0 z-10 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                  Member
-                </th>
-                {months.map((g) => (
-                  <th
-                    key={g.key}
-                    colSpan={g.weeks.length}
-                    className="border-b border-l border-slate-200 bg-slate-50 px-1 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500"
-                  >
-                    {g.label}
-                  </th>
-                ))}
-                <th className="border-b border-l border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                  Details
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id} className="group">
-                  <td className="sticky left-0 z-10 max-w-[14rem] border-b border-slate-100 bg-white px-4 py-2 group-hover:bg-slate-50">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-medium text-slate-900">{r.name}</span>
-                      <NetworkLevelBadge level={r.level as NetworkLevel} />
-                    </div>
-                    <div className={`mt-0.5 truncate text-[11px] ${r.confirmedOn ? "text-slate-500" : "text-amber-700"}`}>
-                      {r.confirmedOn ? `Confirmed ${formatHumanDate(r.confirmedOn)}` : "Not confirmed, from projects"}
-                    </div>
-                  </td>
-                  {r.weeks.map((w, i) => (
-                    <td
-                      key={w.monday}
-                      className={`border-b border-slate-100 px-0.5 py-2 group-hover:bg-slate-50 ${
-                        i === 0 || w.monday.slice(0, 7) !== r.weeks[i - 1].monday.slice(0, 7) ? "border-l border-l-slate-200 pl-1" : ""
-                      }`}
+          <div className="min-w-[60rem]">
+            <div className="flex border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
+              <div className={`${NAME_COL} flex items-end bg-slate-50 py-1.5 font-medium uppercase tracking-wide`}>Member</div>
+              <div className="relative flex-1 py-1.5">
+                {monthLines}
+                <div className="grid" style={columns}>
+                  {months.map((g, i) => (
+                    <span
+                      key={g.key}
+                      style={{ gridColumn: `span ${g.weeks.length}` }}
+                      className="whitespace-nowrap pl-1.5 font-semibold text-slate-700"
                     >
-                      <span
-                        title={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}${w.changed ? " (set by the member)" : ""}`}
-                        className={`relative flex h-6 w-6 items-center justify-center rounded border text-[11px] font-semibold tabular-nums leading-none ${CELL[w.value]}`}
-                      >
-                        {Number(w.monday.slice(8))}
-                        {w.changed ? <span className="absolute right-0.5 top-0.5 h-1 w-1 rounded-full bg-slate-600" aria-hidden /> : null}
-                      </span>
-                    </td>
+                      {/* A month down to its last week has no room for a name, and one
+                          down to two has none for its year. */}
+                      {g.weeks.length > 1 ? g.label : <span className="sr-only">{g.label}</span>}
+                      {(i === 0 || g.label === "Jan") && g.weeks.length > 2 ? (
+                        <span className="ml-1 font-normal text-slate-500">{g.year}</span>
+                      ) : null}
+                    </span>
                   ))}
-                  <td className="min-w-[10rem] max-w-[18rem] border-b border-l border-slate-100 px-3 py-2 text-slate-600 group-hover:bg-slate-50">
-                    <span className="line-clamp-2 break-words">{r.note || <span className="text-slate-300">—</span>}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </div>
+                <div className="mt-0.5 grid" style={columns} aria-hidden>
+                  {weeks.map((w) => (
+                    <span key={w.monday} className="text-center tabular-nums">
+                      {Number(w.monday.slice(8))}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {grades.map((g) => (
+              <section key={g.level} aria-label={`${g.level} members`}>
+                <div className="flex border-b border-slate-200 bg-slate-50/70">
+                  <div className="sticky left-0 flex items-center gap-2 px-3 py-1.5 sm:px-4">
+                    <NetworkLevelBadge level={g.level} />
+                    <span className="text-[11px] tabular-nums text-slate-500">
+                      {g.rows.length} {g.rows.length === 1 ? "member" : "members"}
+                    </span>
+                  </div>
+                </div>
+                {g.rows.map((r) => (
+                  <MemberRow key={r.id} row={r} columns={columns} monthLines={monthLines} />
+                ))}
+              </section>
+            ))}
+          </div>
         </div>
       )}
     </>
+  );
+}
+
+function MemberRow({
+  row,
+  columns,
+  monthLines,
+}: {
+  row: AvailabilityRow;
+  columns: { gridTemplateColumns: string };
+  monthLines: ReactNode;
+}) {
+  const runs = runsOf(row.weeks);
+  const span = (r: Run) => (r.span === 1 ? `week of ${weekLabel(r.from)}` : `weeks of ${weekLabel(r.from)} to ${weekLabel(r.to)}`);
+  return (
+    <div className="group flex border-b border-slate-100 last:border-b-0">
+      <div className={`${NAME_COL} bg-white py-2 group-hover:bg-slate-50`}>
+        <div className="truncate text-xs font-medium text-slate-900" title={row.name}>
+          {row.name}
+        </div>
+        <div className={`truncate text-[11px] ${row.confirmedOn ? "text-slate-500" : "text-amber-700"}`}>
+          {row.confirmedOn ? `Confirmed ${formatHumanDate(row.confirmedOn)}` : "Not confirmed"}
+        </div>
+      </div>
+      <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1 py-2 group-hover:bg-slate-50">
+        {monthLines}
+        <p className="sr-only">{runs.map((r) => `${WEEK_LABEL[r.value]}, ${span(r)}`).join(". ")}</p>
+        <div className="relative" aria-hidden>
+          <div className="grid" style={columns}>
+            {runs.map((r) => (
+              <span
+                key={r.from}
+                style={{ gridColumn: `${r.start + 1} / span ${r.span}` }}
+                className={`mx-px h-5 rounded ${BAR[r.value]}`}
+              />
+            ))}
+          </div>
+          {/* One hover target per week, over the bars. */}
+          <div className="absolute inset-0 grid" style={columns}>
+            {row.weeks.map((w) => (
+              <span
+                key={w.monday}
+                title={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}${w.changed ? " (set by the member)" : ""}`}
+                className="flex items-center justify-center rounded hover:bg-slate-900/10"
+              >
+                {w.changed ? <span className="h-1.5 w-1.5 rounded-full bg-slate-700" /> : null}
+              </span>
+            ))}
+          </div>
+        </div>
+        {row.note ? (
+          <p className="relative ml-1 w-fit max-w-full truncate bg-white px-0.5 text-[11px] text-slate-600 group-hover:bg-slate-50" title={row.note}>
+            {row.note}
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 }
