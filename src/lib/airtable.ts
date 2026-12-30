@@ -236,6 +236,9 @@ export const FIELDS = {
     availabilityStatus: "Availability Status",
     lastAvailabilityCheck: "Last Availability Check",
     availabilityComment: "Availability Comment",
+    // "member" when the member reported it from the home page, "team" when the
+    // HTP42 team wrote it. Only member-reported values are shown back to them.
+    availabilitySource: "Availability Source",
     // HTP42 one-pager deck (PPT/PDF), kept next to the member's CV. Lazily
     // created via the meta API — see ensureMemberOnePagerField.
     onePager: "One-Pager (HTP42)",
@@ -925,6 +928,8 @@ export type MemberRecord = {
   availabilityStatus: AvailabilityStatus | "";
   lastAvailabilityCheck: string;
   availabilityComment: string;
+  // True when the member reported the current status and detail themselves.
+  availabilitySelfReported: boolean;
   // HTP42 one-pager deck, kept alongside the CV.
   onePager: AttachmentRef | null;
   // Skills / areas of expertise, in the order they were added.
@@ -941,6 +946,7 @@ export function memberSelfView(m: MemberRecord): MemberRecord {
     availabilityStatus: "",
     lastAvailabilityCheck: "",
     availabilityComment: "",
+    availabilitySelfReported: false,
   };
 }
 
@@ -1265,6 +1271,7 @@ function memberFromRecord(r: AirtableRecord<FieldSet>): MemberRecord {
       (str(r, FIELDS.networkMembers.availabilityStatus) as AvailabilityStatus) || "",
     lastAvailabilityCheck: str(r, FIELDS.networkMembers.lastAvailabilityCheck),
     availabilityComment: str(r, FIELDS.networkMembers.availabilityComment),
+    availabilitySelfReported: str(r, FIELDS.networkMembers.availabilitySource) === "member",
     onePager: firstAttachment(r, FIELDS.networkMembers.onePager),
     skills: parseSkills(str(r, FIELDS.networkMembers.skills)),
   };
@@ -2131,6 +2138,13 @@ async function ensureMemberAvailabilityFields(): Promise<void> {
     if (!existing.has(F.availabilityComment)) {
       toAdd.push({ name: F.availabilityComment, type: "multilineText" });
     }
+    if (!existing.has(F.availabilitySource)) {
+      toAdd.push({
+        name: F.availabilitySource,
+        type: "singleLineText",
+        description: "Who last set the availability: member (from their home page) or team. Maintained by the HTP42 portal.",
+      });
+    }
     if (toAdd.length === 0) {
       memberAvailabilityFieldsReady = true;
       return;
@@ -2163,6 +2177,7 @@ async function applyMemberAvailabilityFields(
     lastAvailabilityCheck?: string | null;
     availabilityComment?: string;
   },
+  source: "member" | "team" = "team",
 ): Promise<void> {
   const F = FIELDS.networkMembers;
   const present =
@@ -2176,6 +2191,8 @@ async function applyMemberAvailabilityFields(
   if (input.availabilityStatus !== undefined) fields[F.availabilityStatus] = input.availabilityStatus || null;
   if (input.lastAvailabilityCheck !== undefined) fields[F.lastAvailabilityCheck] = input.lastAvailabilityCheck || null;
   if (input.availabilityComment !== undefined) fields[F.availabilityComment] = input.availabilityComment || null;
+  // Whoever writes the status or the detail owns them from then on.
+  if (input.availability !== undefined || input.availabilityStatus !== undefined) fields[F.availabilitySource] = source;
 }
 
 export const MAX_AVAILABILITY_NOTE = 200;
@@ -2200,7 +2217,7 @@ export async function setOwnAvailability(
     availabilityStatus: status,
     availability: clean,
     lastAvailabilityCheck: updatedOn,
-  });
+  }, "member");
   await base(TABLES.networkMembers).update([{ id: recordId, fields: fields as FieldSet }]);
   return { status, note: clean, updatedOn };
 }

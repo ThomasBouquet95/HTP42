@@ -234,10 +234,12 @@ export default async function DashboardHomePage() {
       {/* From the team on the left, back to the team on the right. */}
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
         <AnnouncementsCard items={announcements} canManage={isAdminRoleName(session.role)} />
+        {/* Only what the member reported themselves is shown back; values the
+            team entered about them stay with the team. */}
         <AvailabilityCard
-          initialStatus={me?.availabilityStatus ?? ""}
-          initialNote={me?.availability ?? ""}
-          initialUpdatedOn={me?.lastAvailabilityCheck ?? ""}
+          initialStatus={me?.availabilitySelfReported ? me.availabilityStatus : ""}
+          initialNote={me?.availabilitySelfReported ? me.availability : ""}
+          initialUpdatedOn={me?.availabilitySelfReported ? me.lastAvailabilityCheck : ""}
         />
       </div>
 
