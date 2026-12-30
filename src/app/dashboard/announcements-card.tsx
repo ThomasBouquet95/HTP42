@@ -15,7 +15,13 @@ function isNew(createdAt: string, today: string): boolean {
 
 // News from the HTP42 team for the whole network, newest first. Kept short:
 // each message shows one line until it is opened.
-export function AnnouncementsCard({ items, today }: { items: Announcement[]; today: string }) {
+export function AnnouncementsCard({
+  items,
+  today,
+}: {
+  items: Pick<Announcement, "id" | "title" | "body" | "createdAt">[];
+  today: string;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border border-brand-200 bg-brand-50/60">

@@ -160,7 +160,11 @@ export default async function DashboardHomePage() {
 
       {/* From the team on the left, back to the team on the right. */}
       <div className="mt-4 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
-        <AnnouncementsCard items={announcements} today={parisToday} />
+        {/* Only what the card shows crosses to the browser (not who wrote it). */}
+        <AnnouncementsCard
+          items={announcements.map(({ id, title, body, createdAt }) => ({ id, title, body, createdAt }))}
+          today={parisToday}
+        />
         {/* Only what the member reported themselves is shown back; values the
             team entered about them stay with the team. */}
         <AvailabilityCard
