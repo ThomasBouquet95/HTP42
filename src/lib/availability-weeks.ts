@@ -11,7 +11,8 @@ export type WeekState = "A" | "P" | "N"; // free, partly free, busy
 export const WEEK_STATES: WeekState[] = ["A", "P", "N"];
 export const WEEK_LABEL: Record<WeekState, string> = { A: "Free", P: "Partly", N: "Busy" };
 
-export const WEEKS_AHEAD = 12;
+// About six months.
+export const WEEKS_AHEAD = 26;
 // How many of the coming weeks decide the one-word status shown to the team.
 const STATUS_WEEKS = 4;
 // Days a week on projects from which a week counts as partly taken, or full.
@@ -135,6 +136,21 @@ export function overallStatus(values: WeekState[]): "Available" | "Partial" | "N
   if (next.length > 0 && next.every((v) => v === "A")) return "Available";
   if (next.length > 0 && next.every((v) => v === "N")) return "Not available";
   return "Partial";
+}
+
+// Weeks grouped under the month their Monday falls in, in order.
+export function groupByMonth<T extends { monday: string }>(weeks: T[]): { key: string; label: string; weeks: T[] }[] {
+  const out: { key: string; label: string; weeks: T[] }[] = [];
+  for (const w of weeks) {
+    const key = w.monday.slice(0, 7);
+    let group = out[out.length - 1];
+    if (!group || group.key !== key) {
+      group = { key, label: parseIsoDate(w.monday).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), weeks: [] };
+      out.push(group);
+    }
+    group.weeks.push(w);
+  }
+  return out;
 }
 
 // "5 Jan" for the Monday that starts a week.

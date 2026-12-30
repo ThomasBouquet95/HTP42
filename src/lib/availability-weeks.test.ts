@@ -3,6 +3,7 @@ import {
   autoWeeks,
   buildStoredWeeks,
   effectiveWeeks,
+  groupByMonth,
   overallStatus,
   parseStoredWeeks,
   upcomingMondays,
@@ -13,8 +14,11 @@ const today = "2026-12-30"; // a Wednesday
 const mondays = upcomingMondays(today);
 
 describe("week availability", () => {
-  it("lists this week's Monday and the following eleven", () => {
-    expect(mondays).toHaveLength(12);
+  it("lists this week's Monday and the following ones, about six months", () => {
+    expect(mondays).toHaveLength(26);
+    const groups = groupByMonth(mondays.map((monday) => ({ monday })));
+    expect(groups.map((g) => g.label).slice(0, 3)).toEqual(["Dec", "Jan", "Feb"]);
+    expect(groups[1].weeks.map((w) => w.monday)).toEqual(["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
     expect(mondays[0]).toBe("2026-12-28");
     expect(mondays[1]).toBe("2027-01-04");
     expect(weekLabel(mondays[1])).toBe("4 Jan");
@@ -34,6 +38,7 @@ describe("week availability", () => {
     expect(auto["2027-01-25"]).toBe("N");
     expect(auto["2027-02-01"]).toBe("P");
     expect(auto["2027-03-01"]).toBe("A");
+    expect(auto["2027-06-21"]).toBe("A");
   });
 
   it("adds up parallel staffings and treats one without dates as half a week", () => {

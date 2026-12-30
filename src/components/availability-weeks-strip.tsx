@@ -1,4 +1,4 @@
-import { WEEK_LABEL, parseStoredWeeks, weekLabel, type WeekState } from "@/lib/availability-weeks";
+import { WEEK_LABEL, groupByMonth, parseStoredWeeks, weekLabel, type WeekState } from "@/lib/availability-weeks";
 import { mondayOf } from "@/lib/dates";
 
 const CELL: Record<WeekState, string> = {
@@ -8,22 +8,30 @@ const CELL: Record<WeekState, string> = {
 };
 
 // Read-only view of the weeks a member confirmed on their home page, from this
-// week on. Renders nothing when they have not answered.
+// week on: one group per month, one square per week (the number is its
+// Monday). Renders nothing when they have not answered.
 export function AvailabilityWeeksStrip({ json, today }: { json: string; today: string }) {
   const snapshot = parseStoredWeeks(json).snapshot;
   const from = mondayOf(today);
-  const weeks = Object.keys(snapshot).filter((m) => m >= from).sort();
+  const weeks = Object.keys(snapshot)
+    .filter((m) => m >= from)
+    .sort()
+    .map((monday) => ({ monday }));
   if (weeks.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1">
-      {weeks.map((m) => (
-        <span
-          key={m}
-          title={`Week of ${weekLabel(m)}: ${WEEK_LABEL[snapshot[m]]}`}
-          className={`rounded border px-1.5 py-0.5 text-center text-[11px] leading-tight ${CELL[snapshot[m]]}`}
-        >
-          <span className="block opacity-70">{weekLabel(m)}</span>
-          <span className="block font-semibold">{WEEK_LABEL[snapshot[m]]}</span>
+    <div className="flex flex-wrap gap-x-3 gap-y-1">
+      {groupByMonth(weeks).map((g) => (
+        <span key={g.key} className="inline-flex items-center gap-1">
+          <span className="text-[11px] font-medium text-slate-500">{g.label}</span>
+          {g.weeks.map(({ monday }) => (
+            <span
+              key={monday}
+              title={`Week of ${weekLabel(monday)}: ${WEEK_LABEL[snapshot[monday]]}`}
+              className={`flex h-5 w-6 items-center justify-center rounded border text-[11px] font-semibold tabular-nums leading-none ${CELL[snapshot[monday]]}`}
+            >
+              {Number(monday.slice(8))}
+            </span>
+          ))}
         </span>
       ))}
     </div>

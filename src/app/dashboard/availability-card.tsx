@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { WEEK_LABEL, WEEK_STATES, weekLabel, type WeekState } from "@/lib/availability-weeks";
+import { WEEK_LABEL, WEEK_STATES, groupByMonth, weekLabel, type WeekState } from "@/lib/availability-weeks";
 import { formatHumanDate } from "@/lib/dates";
 
 type Week = { monday: string; auto: WeekState; value: WeekState };
@@ -16,7 +16,7 @@ const DOT: Record<WeekState, string> = { A: "bg-emerald-500", P: "bg-amber-500",
 const NOTE_MAX = 200;
 const nextState = (s: WeekState): WeekState => WEEK_STATES[(WEEK_STATES.indexOf(s) + 1) % WEEK_STATES.length];
 
-// The coming weeks, one chip each. They start from the user's staffings; a
+// The coming six months, one square per week. They start from the user's staffings; a
 // click on a week changes it (free, partly, busy), and Save tells the team.
 export function AvailabilityCard({
   initialWeeks,
@@ -42,6 +42,11 @@ export function AvailabilityCard({
 
   const setWeek = (monday: string, value: WeekState) => {
     setWeeks((prev) => prev.map((w) => (w.monday === monday ? { ...w, value } : w)));
+    setJustSaved(false);
+  };
+
+  const setMonth = (key: string, value: WeekState) => {
+    setWeeks((prev) => prev.map((w) => (w.monday.startsWith(key) ? { ...w, value } : w)));
     setJustSaved(false);
   };
 
@@ -93,28 +98,43 @@ export function AvailabilityCard({
         </span>
       </div>
 
-      <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="group" aria-label="Your availability for the coming weeks">
-        {weeks.map((w) => (
-          <button
-            key={w.monday}
-            type="button"
-            onClick={() => setWeek(w.monday, nextState(w.value))}
-            aria-label={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}. Click to change.`}
-            title={w.value !== w.auto ? `Changed by you (your projects suggest ${WEEK_LABEL[w.auto].toLowerCase()})` : "From your projects. Click to change."}
-            className={`relative min-w-0 rounded-md border px-1 py-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${CHIP[w.value]}`}
-          >
-            <span className="block truncate text-[11px] font-medium leading-tight opacity-70">{weekLabel(w.monday)}</span>
-            <span className="flex items-center justify-center gap-1 text-xs font-semibold leading-tight">
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[w.value]}`} aria-hidden />
-              {WEEK_LABEL[w.value]}
-            </span>
-            {w.value !== w.auto ? <span className="absolute right-1 top-1 h-1 w-1 rounded-full bg-slate-500" aria-hidden /> : null}
-          </button>
+      {/* One row per month, one square per week (the number is its Monday). */}
+      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1" role="group" aria-label="Your availability for the coming weeks">
+        {groupByMonth(weeks).map((g) => (
+          <div key={g.key} className="flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setMonth(g.key, nextState(g.weeks[0].value))}
+              title={`Change all of ${g.label}`}
+              className="w-7 shrink-0 rounded text-left text-[11px] font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            >
+              {g.label}
+            </button>
+            {g.weeks.map((w) => (
+              <button
+                key={w.monday}
+                type="button"
+                onClick={() => setWeek(w.monday, nextState(w.value))}
+                aria-label={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}. Click to change.`}
+                title={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}${w.value !== w.auto ? ` (changed by you, your projects suggest ${WEEK_LABEL[w.auto].toLowerCase()})` : ""}`}
+                className={`relative h-6 min-w-0 max-w-[2.5rem] flex-1 rounded border text-center text-[11px] font-semibold tabular-nums leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${CHIP[w.value]}`}
+              >
+                {Number(w.monday.slice(8))}
+                {w.value !== w.auto ? <span className="absolute right-0.5 top-0.5 h-1 w-1 rounded-full bg-slate-600" aria-hidden /> : null}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-500">
-        <span className="truncate">Week starting on the date shown. Click a week to change it.</span>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+        {WEEK_STATES.map((s) => (
+          <span key={s} className="inline-flex items-center gap-1">
+            <span className={`h-1.5 w-1.5 rounded-full ${DOT[s]}`} aria-hidden />
+            {WEEK_LABEL[s]}
+          </span>
+        ))}
+        <span className="min-w-0 flex-1 truncate">Click a week or a month to change it.</span>
         {changed ? (
           <button
             type="button"

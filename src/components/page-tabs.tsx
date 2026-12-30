@@ -39,6 +39,7 @@ export const NETWORK_TABS = [
   { href: "/admin/candidates", label: "Candidates" },
   { href: "/admin/members/kpis", label: "Network KPIs" },
   { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/availabilities", label: "Availabilities" },
 ];
 export const PROJECT_TABS = [
   { href: "/admin/projects", label: "Projects" },
