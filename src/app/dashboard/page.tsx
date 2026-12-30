@@ -159,8 +159,20 @@ export default async function DashboardHomePage() {
         <WeekAction state={weekState} hoursThisWeek={hoursThisWeek} draftThisWeek={draftThisWeek} />
       </div>
 
+      {/* From the team on the left, back to the team on the right. */}
+      <div className="mt-5 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <AnnouncementsCard items={announcements} today={parisToday} canManage={isAdminRoleName(session.role)} />
+        {/* Only what the member reported themselves is shown back; values the
+            team entered about them stay with the team. */}
+        <AvailabilityCard
+          initialStatus={me?.availabilitySelfReported ? me.availabilityStatus : ""}
+          initialNote={me?.availabilitySelfReported ? me.availability : ""}
+          initialUpdatedOn={me?.availabilitySelfReported ? me.lastAvailabilityCheck : ""}
+        />
+      </div>
+
       {/* Earnings: lifetime total next to this month, one hairline frame. */}
-      <section className="mt-5 grid overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
+      <section className="mt-3 grid overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 p-5">
           <Label>Total earned with HTP42</Label>
           <div className="mt-1.5 text-[34px] font-semibold leading-none tracking-tight tabular-nums text-slate-900">
@@ -230,18 +242,6 @@ export default async function DashboardHomePage() {
           sub={`${projects.length} project${projects.length === 1 ? "" : "s"} so far`}
         />
       </section>
-
-      {/* From the team on the left, back to the team on the right. */}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
-        <AnnouncementsCard items={announcements} canManage={isAdminRoleName(session.role)} />
-        {/* Only what the member reported themselves is shown back; values the
-            team entered about them stay with the team. */}
-        <AvailabilityCard
-          initialStatus={me?.availabilitySelfReported ? me.availabilityStatus : ""}
-          initialNote={me?.availabilitySelfReported ? me.availability : ""}
-          initialUpdatedOn={me?.availabilitySelfReported ? me.lastAvailabilityCheck : ""}
-        />
-      </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         {/* Earnings chart */}

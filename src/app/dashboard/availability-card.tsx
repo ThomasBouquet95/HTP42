@@ -6,10 +6,25 @@ import { formatHumanDate } from "@/lib/dates";
 
 type Choice = Exclude<AvailabilityStatus, "No response">;
 
+// The whole card takes the colour of the saved answer, and an amber nudge until
+// there is one, so it reads at a glance among the neutral figures.
+const CARD_TONE: Record<Choice | "", string> = {
+  "": "border-amber-300 bg-amber-50/70",
+  Available: "border-emerald-300 bg-emerald-50/60",
+  Partial: "border-amber-300 bg-amber-50/60",
+  "Not available": "border-rose-300 bg-rose-50/60",
+};
+const ICON_TONE: Record<Choice | "", string> = {
+  "": "bg-amber-500",
+  Available: "bg-emerald-600",
+  Partial: "bg-amber-500",
+  "Not available": "bg-rose-600",
+};
+
 const CHOICES: { value: Choice; label: string; hint: string; dot: string; on: string }[] = [
-  { value: "Available", label: "Available", hint: "Open to a new mission", dot: "bg-emerald-500", on: "border-emerald-500 bg-emerald-50 text-emerald-900" },
-  { value: "Partial", label: "Partly", hint: "Some days a week", dot: "bg-amber-500", on: "border-amber-500 bg-amber-50 text-amber-900" },
-  { value: "Not available", label: "Not available", hint: "Fully booked", dot: "bg-rose-500", on: "border-rose-500 bg-rose-50 text-rose-900" },
+  { value: "Available", label: "Available", hint: "Open to a new mission", dot: "bg-emerald-500", on: "border-emerald-600 bg-emerald-600 text-white" },
+  { value: "Partial", label: "Partly", hint: "Some days a week", dot: "bg-amber-500", on: "border-amber-400 bg-amber-400 text-amber-950" },
+  { value: "Not available", label: "Not available", hint: "Fully booked", dot: "bg-rose-500", on: "border-rose-600 bg-rose-600 text-white" },
 ];
 
 const NOTE_MAX = 200;
@@ -57,14 +72,20 @@ export function AvailabilityCard({
   }
 
   return (
-    <section className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-semibold text-slate-900">Your availability</h2>
-        <span className="truncate text-[11px] text-slate-400">
+    <section className={`flex min-w-0 flex-col rounded-lg border px-5 pb-5 pt-4 transition-colors ${CARD_TONE[saved.status]}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition-colors ${ICON_TONE[saved.status]}`} aria-hidden>
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3.5" y="4.5" width="13" height="12" rx="2" />
+            <path d="M3.5 8.5h13M7 3v3M13 3v3" />
+          </svg>
+        </span>
+        <h2 className="min-w-0 flex-1 text-sm font-semibold text-slate-900">Your availability</h2>
+        <span className="truncate text-[11px] text-slate-600">
           {saved.status && saved.updatedOn ? `Updated ${formatHumanDate(saved.updatedOn)}` : saved.status ? "" : "Not shared yet"}
         </span>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Tell the team if you can take on a new mission.</p>
+      <p className="mt-2 text-xs text-slate-700">Tell the team if you can take on a new mission.</p>
 
       <div role="radiogroup" aria-label="Your availability" className="mt-3 grid gap-2 sm:grid-cols-3">
         {CHOICES.map((c) => {
@@ -84,11 +105,11 @@ export function AvailabilityCard({
               }`}
             >
               <span className="flex min-w-0 items-center gap-1.5">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${c.dot}`} aria-hidden />
+                <span className={`h-2 w-2 shrink-0 rounded-full ${on ? "bg-current" : c.dot}`} aria-hidden />
                 <span className="whitespace-nowrap text-xs font-medium">{c.label}</span>
               </span>
               {/* The hint has room only when the choices are stacked (phones). */}
-              <span className={`truncate text-[11px] sm:hidden ${on ? "opacity-80" : "text-slate-400"}`}>{c.hint}</span>
+              <span className={`truncate text-[11px] sm:hidden ${on ? "opacity-90" : "text-slate-500"}`}>{c.hint}</span>
             </button>
           );
         })}
@@ -112,15 +133,15 @@ export function AvailabilityCard({
         />
       </label>
 
-      <div className="mt-3 flex min-h-[28px] items-center justify-between gap-3">
+      <div className="mt-auto flex min-h-[28px] items-center justify-between gap-3 pt-3">
         <span className={`min-w-0 text-xs ${error ? "text-rose-600" : "text-emerald-700"}`} role="status">
-          {error ? error : justSaved && !dirty ? "Saved. Thank you." : !status ? <span className="text-slate-400">Pick one to share it.</span> : null}
+          {error ? error : justSaved && !dirty ? "Saved. Thank you." : !status ? <span className="text-slate-600">Pick one to share it.</span> : null}
         </span>
         <button
           type="button"
           onClick={() => void save()}
           disabled={!status || !dirty || busy}
-          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-white/70 disabled:text-slate-400"
         >
           {busy ? "Saving…" : "Save"}
         </button>
