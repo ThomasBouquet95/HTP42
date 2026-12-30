@@ -46,6 +46,7 @@ const PARTNER_PARTS = [
 
 const ALSO_LABELS: Record<string, string> = {
   "/admin/candidates": "Candidates",
+  "/admin/announcements": "Announcements",
   "/admin/opportunities": "Opportunities",
   "/admin/surveys": "Client feedback",
 };

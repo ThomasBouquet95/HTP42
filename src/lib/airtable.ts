@@ -931,9 +931,9 @@ export type MemberRecord = {
   skills: string[];
 };
 
-// What a member may see of their own record. The availability follow-up
-// (status, last check, comment) is written by the HTP42 team about the member,
-// so it is blanked before the record reaches that member's browser.
+// What a member may see of their own record on the Profile page. The
+// availability follow-up is blanked there; the home page shows the member only
+// the status, detail and date they report themselves (never the team's comment).
 export function memberSelfView(m: MemberRecord): MemberRecord {
   return {
     ...m,
@@ -2176,6 +2176,33 @@ async function applyMemberAvailabilityFields(
   if (input.availabilityStatus !== undefined) fields[F.availabilityStatus] = input.availabilityStatus || null;
   if (input.lastAvailabilityCheck !== undefined) fields[F.lastAvailabilityCheck] = input.lastAvailabilityCheck || null;
   if (input.availabilityComment !== undefined) fields[F.availabilityComment] = input.availabilityComment || null;
+}
+
+export const MAX_AVAILABILITY_NOTE = 200;
+
+// A member reports their own availability from the home page: the status, an
+// optional short detail ("3 days a week from February"), dated today. The
+// team's follow-up comment is left as it is.
+export async function setOwnAvailability(
+  recordId: string,
+  status: Exclude<AvailabilityStatus, "No response">,
+  note: string,
+): Promise<{ status: AvailabilityStatus; note: string; updatedOn: string }> {
+  const updatedOn = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const clean = note.trim().slice(0, MAX_AVAILABILITY_NOTE);
+  const fields: Record<string, unknown> = {};
+  await applyMemberAvailabilityFields(fields, {
+    availabilityStatus: status,
+    availability: clean,
+    lastAvailabilityCheck: updatedOn,
+  });
+  await base(TABLES.networkMembers).update([{ id: recordId, fields: fields as FieldSet }]);
+  return { status, note: clean, updatedOn };
 }
 
 // Add the tooling flags to a write payload (as multi-select arrays: "" clears).

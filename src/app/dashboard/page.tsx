@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import {
+  getMemberById,
   getTimesheetsForMember,
   listInvoicesForMember,
   listMyProjects,
@@ -14,7 +15,12 @@ import { isFounderEarningsUser, listFounderEarnings } from "@/lib/founder-earnin
 import { thisMondayIso } from "@/lib/dates";
 import { rollupEarnings } from "@/lib/earnings";
 import { StatusPill } from "@/components/badge";
+import { liveAnnouncements, type Announcement } from "@/lib/announcement-rules";
+import { listAnnouncements } from "@/lib/announcements";
+import { isAdminRoleName } from "@/lib/session";
 import { EarningsChart } from "./earnings-chart";
+import { AnnouncementsCard } from "./announcements-card";
+import { AvailabilityCard } from "./availability-card";
 
 export const dynamic = "force-dynamic";
 
@@ -24,12 +30,25 @@ export default async function DashboardHomePage() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const [projects, timesheets, invoices, allProjects] = await Promise.all([
+  const [projects, timesheets, invoices, allProjects, me, allAnnouncements] = await Promise.all([
     listMyProjects(session.sub, session.memberCode),
     getTimesheetsForMember(session.memberCode),
     listInvoicesForMember(session.sub),
     listProjects(),
+    getMemberById(session.sub),
+    // The home page must never fail because the announcements could not be read.
+    listAnnouncements().catch((e): Announcement[] => {
+      console.error("Home: could not load announcements:", e);
+      return [];
+    }),
   ]);
+  const parisToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const announcements = liveAnnouncements(allAnnouncements, parisToday);
 
   const monday = thisMondayIso();
   const monthPrefix = new Date().toISOString().slice(0, 7);
@@ -211,6 +230,16 @@ export default async function DashboardHomePage() {
           sub={`${projects.length} project${projects.length === 1 ? "" : "s"} so far`}
         />
       </section>
+
+      {/* From the team on the left, back to the team on the right. */}
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <AnnouncementsCard items={announcements} canManage={isAdminRoleName(session.role)} />
+        <AvailabilityCard
+          initialStatus={me?.availabilityStatus ?? ""}
+          initialNote={me?.availability ?? ""}
+          initialUpdatedOn={me?.lastAvailabilityCheck ?? ""}
+        />
+      </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         {/* Earnings chart */}

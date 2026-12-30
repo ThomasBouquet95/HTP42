@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 export function PageTabs({ tabs }: { tabs: { href: string; label: string }[] }) {
   const pathname = usePathname() ?? "";
   return (
-    <div role="tablist" className="mb-4 flex items-center gap-5 border-b border-slate-200">
+    <div role="tablist" className="mb-4 flex items-center gap-5 overflow-x-auto border-b border-slate-200">
       {tabs.map((t) => {
         // The longest matching tab wins, so /admin/members/kpis lights up its
         // own tab and not also Members.
@@ -21,7 +21,7 @@ export function PageTabs({ tabs }: { tabs: { href: string; label: string }[] }) 
             href={t.href}
             role="tab"
             aria-selected={active}
-            className={`-mb-px border-b-2 pb-2 pt-1 text-xs font-medium transition-colors ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2 pt-1 text-xs font-medium transition-colors ${
               active ? "border-brand-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -38,6 +38,7 @@ export const NETWORK_TABS = [
   { href: "/admin/members", label: "Members" },
   { href: "/admin/candidates", label: "Candidates" },
   { href: "/admin/members/kpis", label: "Network KPIs" },
+  { href: "/admin/announcements", label: "Announcements" },
 ];
 export const PROJECT_TABS = [
   { href: "/admin/projects", label: "Projects" },
