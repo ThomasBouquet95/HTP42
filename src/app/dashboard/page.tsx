@@ -17,7 +17,6 @@ import { rollupEarnings } from "@/lib/earnings";
 import { StatusPill } from "@/components/badge";
 import { liveAnnouncements, type Announcement } from "@/lib/announcement-rules";
 import { listAnnouncements } from "@/lib/announcements";
-import { isAdminRoleName } from "@/lib/session";
 import { EarningsChart } from "./earnings-chart";
 import { AnnouncementsCard } from "./announcements-card";
 import { AvailabilityCard } from "./availability-card";
@@ -160,8 +159,8 @@ export default async function DashboardHomePage() {
       </div>
 
       {/* From the team on the left, back to the team on the right. */}
-      <div className="mt-5 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-        <AnnouncementsCard items={announcements} today={parisToday} canManage={isAdminRoleName(session.role)} />
+      <div className="mt-4 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <AnnouncementsCard items={announcements} today={parisToday} />
         {/* Only what the member reported themselves is shown back; values the
             team entered about them stay with the team. */}
         <AvailabilityCard
