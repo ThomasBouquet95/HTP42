@@ -17,6 +17,7 @@ import { rollupEarnings } from "@/lib/earnings";
 import { StatusPill } from "@/components/badge";
 import { liveAnnouncements, type Announcement } from "@/lib/announcement-rules";
 import { listAnnouncements } from "@/lib/announcements";
+import { autoWeeks, effectiveWeeks, parseStoredWeeks, upcomingMondays } from "@/lib/availability-weeks";
 import { EarningsChart } from "./earnings-chart";
 import { AnnouncementsCard } from "./announcements-card";
 import { AvailabilityCard } from "./availability-card";
@@ -48,6 +49,17 @@ export default async function DashboardHomePage() {
     day: "2-digit",
   }).format(new Date());
   const announcements = liveAnnouncements(allAnnouncements, parisToday);
+
+  // The coming weeks: guessed from the staffings, then whatever the member
+  // changed. Only what they reported themselves is used (values the team
+  // entered about them stay with the team).
+  const selfReported = !!me?.availabilitySelfReported;
+  const mondays = upcomingMondays(parisToday);
+  const weeks = effectiveWeeks(
+    mondays,
+    autoWeeks(mondays, projects.flatMap((p) => p.staffings)),
+    selfReported ? parseStoredWeeks(me?.availabilityWeeks ?? "").overrides : {},
+  );
 
   const monday = thisMondayIso();
   const monthPrefix = new Date().toISOString().slice(0, 7);
@@ -159,7 +171,7 @@ export default async function DashboardHomePage() {
       </div>
 
       {/* From the team on the left, back to the team on the right. */}
-      <div className="mt-4 grid items-start gap-3 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
         {/* Only what the card shows crosses to the browser (not who wrote it). */}
         <AnnouncementsCard
           items={announcements.map(({ id, title, body, createdAt }) => ({ id, title, body, createdAt }))}
@@ -168,9 +180,9 @@ export default async function DashboardHomePage() {
         {/* Only what the member reported themselves is shown back; values the
             team entered about them stay with the team. */}
         <AvailabilityCard
-          initialStatus={me?.availabilitySelfReported ? me.availabilityStatus : ""}
-          initialNote={me?.availabilitySelfReported ? me.availability : ""}
-          initialUpdatedOn={me?.availabilitySelfReported ? me.lastAvailabilityCheck : ""}
+          initialWeeks={weeks}
+          initialNote={selfReported ? me?.availability ?? "" : ""}
+          initialUpdatedOn={selfReported ? me?.lastAvailabilityCheck ?? "" : ""}
         />
       </div>
 

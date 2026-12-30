@@ -239,6 +239,9 @@ export const FIELDS = {
     // "member" when the member reported it from the home page, "team" when the
     // HTP42 team wrote it. Only member-reported values are shown back to them.
     availabilitySource: "Availability Source",
+    // Week-by-week availability the member set on the home page (JSON, see
+    // availability-weeks.ts).
+    availabilityWeeks: "Availability Weeks",
     // HTP42 one-pager deck (PPT/PDF), kept next to the member's CV. Lazily
     // created via the meta API — see ensureMemberOnePagerField.
     onePager: "One-Pager (HTP42)",
@@ -930,6 +933,8 @@ export type MemberRecord = {
   availabilityComment: string;
   // True when the member reported the current status and detail themselves.
   availabilitySelfReported: boolean;
+  // The member's week-by-week answer (raw JSON, "" when never given).
+  availabilityWeeks: string;
   // HTP42 one-pager deck, kept alongside the CV.
   onePager: AttachmentRef | null;
   // Skills / areas of expertise, in the order they were added.
@@ -947,6 +952,7 @@ export function memberSelfView(m: MemberRecord): MemberRecord {
     lastAvailabilityCheck: "",
     availabilityComment: "",
     availabilitySelfReported: false,
+    availabilityWeeks: "",
   };
 }
 
@@ -1272,6 +1278,7 @@ function memberFromRecord(r: AirtableRecord<FieldSet>): MemberRecord {
     lastAvailabilityCheck: str(r, FIELDS.networkMembers.lastAvailabilityCheck),
     availabilityComment: str(r, FIELDS.networkMembers.availabilityComment),
     availabilitySelfReported: str(r, FIELDS.networkMembers.availabilitySource) === "member",
+    availabilityWeeks: str(r, FIELDS.networkMembers.availabilityWeeks),
     onePager: firstAttachment(r, FIELDS.networkMembers.onePager),
     skills: parseSkills(str(r, FIELDS.networkMembers.skills)),
   };
@@ -2138,6 +2145,13 @@ async function ensureMemberAvailabilityFields(): Promise<void> {
     if (!existing.has(F.availabilityComment)) {
       toAdd.push({ name: F.availabilityComment, type: "multilineText" });
     }
+    if (!existing.has(F.availabilityWeeks)) {
+      toAdd.push({
+        name: F.availabilityWeeks,
+        type: "multilineText",
+        description: "Week-by-week availability the member set on their home page (JSON). Maintained by the HTP42 portal.",
+      });
+    }
     if (!existing.has(F.availabilitySource)) {
       toAdd.push({
         name: F.availabilitySource,
@@ -2197,13 +2211,15 @@ async function applyMemberAvailabilityFields(
 
 export const MAX_AVAILABILITY_NOTE = 200;
 
-// A member reports their own availability from the home page: the status, an
-// optional short detail ("3 days a week from February"), dated today. The
-// team's follow-up comment is left as it is.
+// A member reports their own availability from the home page: the coming
+// weeks, the one-word status they add up to, and an optional short detail
+// ("3 days a week from February"), dated today. The team's follow-up comment
+// is left as it is.
 export async function setOwnAvailability(
   recordId: string,
   status: Exclude<AvailabilityStatus, "No response">,
   note: string,
+  weeksJson: string,
 ): Promise<{ status: AvailabilityStatus; note: string; updatedOn: string }> {
   const updatedOn = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Paris",
@@ -2218,6 +2234,7 @@ export async function setOwnAvailability(
     availability: clean,
     lastAvailabilityCheck: updatedOn,
   }, "member");
+  fields[FIELDS.networkMembers.availabilityWeeks] = weeksJson;
   await base(TABLES.networkMembers).update([{ id: recordId, fields: fields as FieldSet }]);
   return { status, note: clean, updatedOn };
 }

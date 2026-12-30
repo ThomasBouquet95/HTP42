@@ -24,8 +24,11 @@ export function AnnouncementsCard({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <section className="min-w-0 overflow-hidden rounded-lg border border-brand-200 bg-brand-50/60">
-      <div className="flex items-center gap-2 px-4 py-2.5">
+    // On wide screens the card is exactly as tall as the availability card
+    // beside it, and the list scrolls inside.
+    <section className="relative min-h-[7rem] min-w-0 overflow-hidden rounded-lg border border-brand-200 bg-brand-50/60">
+      <div className="flex flex-col lg:absolute lg:inset-0">
+      <div className="flex shrink-0 items-center gap-2 px-4 py-2.5">
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white" aria-hidden>
           <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 8.2v3.6h2.6L11.5 15V5L5.6 8.2H3z" />
@@ -36,7 +39,7 @@ export function AnnouncementsCard({
         {items.length === 0 ? <span className="truncate text-xs text-slate-500">Nothing new right now.</span> : null}
       </div>
       {items.length > 0 ? (
-        <ul className="max-h-44 overflow-y-auto">
+        <ul className="max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
           {items.map((a) => {
             const expanded = open === a.id;
             return (
@@ -75,6 +78,7 @@ export function AnnouncementsCard({
           })}
         </ul>
       ) : null}
+      </div>
     </section>
   );
 }

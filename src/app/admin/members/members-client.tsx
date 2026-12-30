@@ -15,6 +15,8 @@ import { DownloadChip } from "@/components/download-chip";
 import { StatusSelect } from "@/components/status-select";
 import { NetworkLevelBadge, NETWORK_LEVEL_DESCRIPTIONS } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
+import { AvailabilityWeeksStrip } from "@/components/availability-weeks-strip";
+import { todayIso } from "@/lib/dates";
 import { MemberNotes } from "./member-notes";
 import {
   AVAILABILITY_STATUSES,
@@ -812,6 +814,12 @@ export function MembersAdminClient({
                           </span>
                         ) : null}
                       </div>
+                      {m.availabilitySelfReported && m.availabilityWeeks ? (
+                        <div className="mt-2">
+                          <div className="mb-1 text-[11px] text-slate-500">Coming weeks, as confirmed by the member</div>
+                          <AvailabilityWeeksStrip json={m.availabilityWeeks} today={todayIso()} />
+                        </div>
+                      ) : null}
                       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
                         <Field label="Last check">{m.lastAvailabilityCheck || "—"}</Field>
                         <Field label="Comment" className="sm:col-span-2">

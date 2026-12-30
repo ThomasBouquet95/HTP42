@@ -10,6 +10,8 @@ import { searchMember, searchTerms } from "@/lib/member-search";
 import { SkillsEditor } from "@/components/skills-editor";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
+import { AvailabilityWeeksStrip } from "@/components/availability-weeks-strip";
+import { todayIso } from "@/lib/dates";
 import {
   AVAILABILITY_STATUSES,
   MEMBER_ROLES,
@@ -220,6 +222,11 @@ export function PartnerMembers({
                             {m.availabilityStatus ? <AvailabilityStatusBadge status={m.availabilityStatus} /> : "—"}
                             {m.availability ? <span className="ml-1.5 text-slate-500">{m.availability}</span> : null}
                           </Field>
+                          {m.availabilitySelfReported && m.availabilityWeeks ? (
+                            <Field label="Coming weeks" className="col-span-2 sm:col-span-3">
+                              <AvailabilityWeeksStrip json={m.availabilityWeeks} today={todayIso()} />
+                            </Field>
+                          ) : null}
                           <Field label="Role" className="xl:hidden">{m.role || "—"}</Field>
                           <Field label="Country" className="xl:hidden">{m.country || "—"}</Field>
                           <Field label="Email" blur>{m.email || "—"}</Field>

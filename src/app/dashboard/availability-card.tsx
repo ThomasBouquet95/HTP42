@@ -1,68 +1,66 @@
 "use client";
 
 import { useState } from "react";
-import type { AvailabilityStatus } from "@/lib/airtable";
+import { WEEK_LABEL, WEEK_STATES, weekLabel, type WeekState } from "@/lib/availability-weeks";
 import { formatHumanDate } from "@/lib/dates";
 
-type Choice = Exclude<AvailabilityStatus, "No response">;
+type Week = { monday: string; auto: WeekState; value: WeekState };
 
-// The whole card takes the colour of the saved answer, and an amber nudge until
-// there is one, so it reads at a glance among the neutral figures.
-const CARD_TONE: Record<Choice | "", string> = {
-  "": "border-amber-300 bg-amber-50/70",
-  Available: "border-emerald-300 bg-emerald-50/60",
-  Partial: "border-amber-300 bg-amber-50/60",
-  "Not available": "border-rose-300 bg-rose-50/60",
+const CHIP: Record<WeekState, string> = {
+  A: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
+  P: "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100",
+  N: "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100",
 };
-const ICON_TONE: Record<Choice | "", string> = {
-  "": "bg-amber-500",
-  Available: "bg-emerald-600",
-  Partial: "bg-amber-500",
-  "Not available": "bg-rose-600",
-};
-
-const CHOICES: { value: Choice; label: string; hint: string; dot: string; on: string }[] = [
-  { value: "Available", label: "Available", hint: "Open to a new mission", dot: "bg-emerald-500", on: "border-emerald-600 bg-emerald-600 text-white" },
-  { value: "Partial", label: "Partly", hint: "Some days a week", dot: "bg-amber-500", on: "border-amber-400 bg-amber-400 text-amber-950" },
-  { value: "Not available", label: "Unavailable", hint: "Fully booked", dot: "bg-rose-500", on: "border-rose-600 bg-rose-600 text-white" },
-];
+const DOT: Record<WeekState, string> = { A: "bg-emerald-500", P: "bg-amber-500", N: "bg-rose-500" };
 
 const NOTE_MAX = 200;
+const nextState = (s: WeekState): WeekState => WEEK_STATES[(WEEK_STATES.indexOf(s) + 1) % WEEK_STATES.length];
 
-// Lets every user tell the team, in two clicks, whether they can take on work.
+// The coming weeks, one chip each. They start from the user's staffings; a
+// click on a week changes it (free, partly, busy), and Save tells the team.
 export function AvailabilityCard({
-  initialStatus,
+  initialWeeks,
   initialNote,
   initialUpdatedOn,
 }: {
-  initialStatus: AvailabilityStatus | "";
+  initialWeeks: Week[];
   initialNote: string;
   initialUpdatedOn: string;
 }) {
-  const savedChoice: Choice | "" = initialStatus === "No response" ? "" : initialStatus;
-  const [saved, setSaved] = useState({ status: savedChoice, note: initialNote, updatedOn: initialUpdatedOn });
-  const [status, setStatus] = useState<Choice | "">(savedChoice);
+  const [weeks, setWeeks] = useState(initialWeeks);
+  const [savedWeeks, setSavedWeeks] = useState(initialWeeks);
   const [note, setNote] = useState(initialNote);
+  const [savedNote, setSavedNote] = useState(initialNote);
+  const [updatedOn, setUpdatedOn] = useState(initialUpdatedOn);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState(false);
 
-  const dirty = status !== saved.status || note.trim() !== saved.note;
+  const confirmed = !!updatedOn;
+  const dirty = note.trim() !== savedNote || weeks.some((w, i) => w.value !== savedWeeks[i]?.value);
+  const changed = weeks.some((w) => w.value !== w.auto);
+
+  const setWeek = (monday: string, value: WeekState) => {
+    setWeeks((prev) => prev.map((w) => (w.monday === monday ? { ...w, value } : w)));
+    setJustSaved(false);
+  };
 
   async function save() {
-    if (!status || busy) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/availability", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, note }),
+        body: JSON.stringify({ weeks: Object.fromEntries(weeks.map((w) => [w.monday, w.value])), note }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not save your availability.");
-      setSaved({ status: data.status, note: data.note, updatedOn: data.updatedOn });
+      setSavedWeeks(weeks);
+      setSavedNote(data.note);
       setNote(data.note);
+      setUpdatedOn(data.updatedOn);
       setJustSaved(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your availability.");
@@ -72,51 +70,63 @@ export function AvailabilityCard({
   }
 
   return (
-    <section className={`min-w-0 rounded-lg border px-4 py-2.5 transition-colors ${CARD_TONE[saved.status]}`}>
+    <section className={`min-w-0 rounded-lg border bg-white px-4 py-2.5 ${confirmed ? "border-slate-200" : "border-amber-300"}`}>
       <div className="flex items-center gap-2">
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white transition-colors ${ICON_TONE[saved.status]}`} aria-hidden>
+        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white ${confirmed ? "bg-emerald-600" : "bg-amber-500"}`} aria-hidden>
           <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3.5" y="4.5" width="13" height="12" rx="2" />
             <path d="M3.5 8.5h13M7 3v3M13 3v3" />
           </svg>
         </span>
-        <h2 className="min-w-0 flex-1 text-xs font-semibold text-slate-900">Your availability</h2>
-        <span className={`truncate text-[11px] ${error ? "text-rose-600" : "text-slate-600"}`} role="status">
+        <h2 className="text-xs font-semibold text-slate-900">Your availability</h2>
+        <span
+          className={`min-w-0 flex-1 truncate text-right text-[11px] ${error ? "text-rose-600" : confirmed ? "text-slate-500" : "text-amber-700"}`}
+          role="status"
+        >
           {error
             ? error
             : justSaved && !dirty
               ? "Saved. Thank you."
-              : saved.status && saved.updatedOn
-                ? `Updated ${formatHumanDate(saved.updatedOn)}`
-                : saved.status
-                  ? ""
-                  : "Not shared yet"}
+              : confirmed
+                ? `Updated ${formatHumanDate(updatedOn)}`
+                : "From your projects, please confirm"}
         </span>
       </div>
 
-      <div role="radiogroup" aria-label="Your availability" className="mt-2 grid grid-cols-3 gap-1.5">
-        {CHOICES.map((c) => {
-          const on = status === c.value;
-          return (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              title={c.hint}
-              onClick={() => {
-                setStatus(c.value);
-                setJustSaved(false);
-              }}
-              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-md border px-1.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
-                on ? c.on : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              <span className={`h-2 w-2 shrink-0 rounded-full ${on ? "bg-current" : c.dot}`} aria-hidden />
-              <span className="truncate text-xs font-medium">{c.label}</span>
-            </button>
-          );
-        })}
+      <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="group" aria-label="Your availability for the coming weeks">
+        {weeks.map((w) => (
+          <button
+            key={w.monday}
+            type="button"
+            onClick={() => setWeek(w.monday, nextState(w.value))}
+            aria-label={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}. Click to change.`}
+            title={w.value !== w.auto ? `Changed by you (your projects suggest ${WEEK_LABEL[w.auto].toLowerCase()})` : "From your projects. Click to change."}
+            className={`relative min-w-0 rounded-md border px-1 py-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${CHIP[w.value]}`}
+          >
+            <span className="block truncate text-[11px] font-medium leading-tight opacity-70">{weekLabel(w.monday)}</span>
+            <span className="flex items-center justify-center gap-1 text-xs font-semibold leading-tight">
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[w.value]}`} aria-hidden />
+              {WEEK_LABEL[w.value]}
+            </span>
+            {w.value !== w.auto ? <span className="absolute right-1 top-1 h-1 w-1 rounded-full bg-slate-500" aria-hidden /> : null}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+        <span className="truncate">Week starting on the date shown. Click a week to change it.</span>
+        {changed ? (
+          <button
+            type="button"
+            onClick={() => {
+              setWeeks((prev) => prev.map((w) => ({ ...w, value: w.auto })));
+              setJustSaved(false);
+            }}
+            className="shrink-0 font-medium text-brand-700 hover:underline"
+          >
+            Reset to my projects
+          </button>
+        ) : null}
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">
@@ -129,7 +139,7 @@ export function AvailabilityCard({
             setJustSaved(false);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && dirty) void save();
+            if (e.key === "Enter" && (dirty || !confirmed)) void save();
           }}
           aria-label="Details"
           placeholder="Details, e.g. 3 days a week"
@@ -138,10 +148,10 @@ export function AvailabilityCard({
         <button
           type="button"
           onClick={() => void save()}
-          disabled={!status || !dirty || busy}
-          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-white/70 disabled:text-slate-400"
+          disabled={busy || (confirmed && !dirty)}
+          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
         >
-          {busy ? "Saving…" : "Save"}
+          {busy ? "Saving…" : confirmed || dirty ? "Save" : "Confirm"}
         </button>
       </div>
     </section>
