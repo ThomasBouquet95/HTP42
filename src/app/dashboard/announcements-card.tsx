@@ -23,6 +23,9 @@ export function AnnouncementsCard({
   today: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Use the room there is: one announcement is shown in full, two get a few
+  // lines each, more than that one line each. A click opens any of them.
+  const preview = items.length <= 1 ? "" : items.length === 2 ? "line-clamp-3 whitespace-pre-line break-words" : "truncate";
   return (
     // On wide screens the card is exactly as tall as the availability card
     // beside it, and the list scrolls inside.
@@ -39,11 +42,11 @@ export function AnnouncementsCard({
         {items.length === 0 ? <span className="truncate text-xs text-slate-500">Nothing new right now.</span> : null}
       </div>
       {items.length > 0 ? (
-        <ul className="max-h-44 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
+        <ul className="max-h-56 overflow-y-auto border-t border-brand-200/70 bg-white/70 lg:max-h-none lg:min-h-0 lg:flex-1">
           {items.map((a) => {
-            const expanded = open === a.id;
+            const expanded = open === a.id || items.length <= 1;
             return (
-              <li key={a.id} className="border-t border-brand-200/70 bg-white/70">
+              <li key={a.id} className="border-b border-brand-200/70 last:border-b-0">
                 <button
                   type="button"
                   onClick={() => setOpen(expanded ? null : a.id)}
@@ -66,7 +69,7 @@ export function AnnouncementsCard({
                   {a.body ? (
                     <span
                       className={`mt-0.5 block text-xs leading-relaxed text-slate-600 ${
-                        expanded ? "whitespace-pre-line break-words" : "truncate"
+                        expanded ? "whitespace-pre-line break-words" : preview
                       }`}
                     >
                       {a.body}
