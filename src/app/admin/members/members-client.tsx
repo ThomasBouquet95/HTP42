@@ -9,7 +9,11 @@ import { Button, FormField, FormSelect, FormTextarea } from "@/components/form-c
 import { SearchInput } from "@/components/search-input";
 import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { SkillsEditor } from "@/components/skills-editor";
-import { FilterBar, FilterMultiSelect, SegmentedTabs } from "@/components/filters";
+import { FilterBar, FilterMultiSelect, FilterSelect, SegmentedTabs } from "@/components/filters";
+import { searchTerms } from "@/lib/member-search";
+import { SKILL_LEVEL_FILTER, searchNetworkMember } from "@/lib/network-search";
+import { parseSkillRatings, type CatalogSkill } from "@/lib/skills-framework";
+import { SkillRatingsSummary } from "@/components/skill-ratings-summary";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
 import { StatusSelect } from "@/components/status-select";
@@ -141,8 +145,15 @@ export function MembersAdminClient({
   staffings,
   billed,
   ratings,
-}: Props) {
+  catalog,
+}: Props & { catalog: CatalogSkill[] }) {
   const router = useRouter();
+  const [skillLevel, setSkillLevel] = useState("All");
+  const catalogById = useMemo(() => new Map(catalog.map((s) => [s.id, s])), [catalog]);
+  const skillRatingsByMember = useMemo(
+    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings).ratings])),
+    [members],
+  );
   // Active projects per member (non-Completed staffing = current/upcoming),
   // and the set of currently-staffed members.
   const staffing = useMemo(() => {
@@ -343,8 +354,13 @@ export function MembersAdminClient({
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [members]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  // Search reads rated framework skills (a higher level ranks higher), skills,
+  // title, projects and description, and forgives typos. See lib/network-search.
+  const { filtered, reasons } = useMemo(() => {
+    const terms = searchTerms(search);
+    const minLevel = skillLevel === "All" ? 0 : Number(skillLevel);
+    const scores = new Map<string, number>();
+    const reasons = new Map<string, { label: string; snippet: string }>();
     const matched = members.filter((m) => {
       if (tab === "staffed" && (!staffing.staffedIds.has(m.id) || m.status === "Inactive")) return false;
       if (tab === "bench" && (staffing.staffedIds.has(m.id) || m.status === "Inactive")) return false;
@@ -357,10 +373,19 @@ export function MembersAdminClient({
       } else if (availFilter.length > 0 && !availFilter.includes(m.availabilityStatus || "No response")) {
         return false;
       }
-      if (!q) return true;
-      const projects = staffing.projectsByMember.get(m.id) ?? [];
-      return [m.memberCode, m.fullName, m.email, m.role, m.networkLevel, m.title, m.country, m.availability, m.availabilityComment, m.availabilityStatus, ...m.skills, ...projects.flatMap((p) => [p.code, p.name])]
-        .some((v) => v && v.toLowerCase().includes(q));
+      if (terms.length === 0 && minLevel === 0) return true;
+      const hit = searchNetworkMember(
+        m,
+        skillRatingsByMember.get(m.id) ?? {},
+        staffing.projectsByMember.get(m.id) ?? [],
+        terms,
+        catalogById,
+        minLevel,
+      );
+      if (!hit) return false;
+      scores.set(m.id, hit.score);
+      if (hit.reason) reasons.set(m.id, hit.reason);
+      return true;
     });
     // Smart default order: most active first, inactive last. Rank by activity
     // bucket (staffed → bench → inactive), then by amount billed (a proxy for
@@ -369,14 +394,18 @@ export function MembersAdminClient({
       m.status === "Inactive" ? 2 : staffing.staffedIds.has(m.id) ? 0 : 1;
     const billedOf = (m: MemberAdminRecord) =>
       (billed[m.id]?.paidEur ?? 0) + (billed[m.id]?.pendingEur ?? 0);
-    return matched.sort((a, b) => {
+    const sorted = matched.sort((a, b) => {
+      // Best match first while searching.
+      const s = (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0);
+      if (terms.length && s !== 0) return s;
       const r = rank(a) - rank(b);
       if (r !== 0) return r;
       const d = billedOf(b) - billedOf(a);
       if (d !== 0) return d;
       return (a.fullName || a.memberCode).localeCompare(b.fullName || b.memberCode);
     });
-  }, [members, search, roleFilter, statusFilter, levelFilter, countryFilter, availFilter, readyOnly, tab, staffing, billed]);
+    return { filtered: sorted, reasons };
+  }, [members, search, roleFilter, statusFilter, levelFilter, countryFilter, availFilter, readyOnly, tab, staffing, billed, skillLevel, skillRatingsByMember, catalogById]);
 
   // Counts for the primary Staffed / Bench tabs (over active members).
   const tabCounts = useMemo(() => {
@@ -590,7 +619,7 @@ export function MembersAdminClient({
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search by code, name, email, country, skill…"
+          placeholder="Search by skill, expertise, name, project… e.g. ADaM oncology"
           className="flex-1"
         />
         <Button tone="primary" size="sm" onClick={openCreate}>
@@ -629,6 +658,7 @@ export function MembersAdminClient({
           onChange={setAvailFilter}
           options={AVAILABILITY_STATUSES.map((s) => ({ value: s, label: s }))}
         />
+        <FilterSelect label="Skill level" value={skillLevel} onChange={setSkillLevel} options={SKILL_LEVEL_FILTER} allLabel="Any skill level" />
       </FilterBar>
 
       {/* Primary tabs: staffing state (secondary filters live above). */}
@@ -706,6 +736,11 @@ export function MembersAdminClient({
                           <>
                             <span className="font-mono">{m.memberCode}</span>
                             {m.title ? ` · ${m.title}` : ""}
+                            {reasons.get(m.id) ? (
+                              <span className="mt-0.5 block truncate text-brand-700">
+                                {reasons.get(m.id)!.label}: <span className="text-slate-600">{reasons.get(m.id)!.snippet}</span>
+                              </span>
+                            ) : null}
                           </>
                         }
                       />
@@ -829,7 +864,11 @@ export function MembersAdminClient({
                     </div>
 
                     <div className="mb-3">
-                      <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills</div>
+                      <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills framework</div>
+                      <SkillRatingsSummary json={m.skillRatings} catalogById={catalogById} editHref={`/admin/skills/${m.id}`} />
+                    </div>
+                    <div className="mb-3">
+                      <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Other skills</div>
                       <SkillsEditor memberId={m.id} initial={m.skills} />
                     </div>
 

@@ -186,6 +186,19 @@ export default async function DashboardHomePage() {
         />
       </div>
 
+      {/* Until the user has rated their skills, one line invites them to. */}
+      {me && !me.skillRatings ? (
+        <Link
+          href="/skills"
+          className="mt-3 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-2 text-xs text-slate-700 transition-colors hover:bg-brand-50"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="font-semibold text-slate-900">Tell us your skills.</span> Rate them once so we can match you to the right missions.
+          </span>
+          <span className="shrink-0 font-medium text-brand-700">Rate my skills →</span>
+        </Link>
+      ) : null}
+
       {/* Earnings: lifetime total next to this month, one hairline frame. */}
       <section className="mt-3 grid overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 p-5">

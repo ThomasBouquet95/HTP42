@@ -30,6 +30,7 @@ const BASE_NAV: NavItem[] = [
     match: (p) => under("/timesheets")(p) || under("/summary")(p),
     icon: <FolderIcon />,
   },
+  { href: "/skills", label: "Skills", match: under("/skills"), icon: <SparkIcon /> },
 ];
 const PARTNER_NAV: NavItem[] = [
   { href: "/partner", label: "Partner", match: under("/partner"), icon: <HandshakeIcon /> },
@@ -48,6 +49,7 @@ const ALSO_LABELS: Record<string, string> = {
   "/admin/candidates": "Candidates",
   "/admin/announcements": "Announcements",
   "/admin/availabilities": "Availabilities",
+  "/admin/skills": "Skills",
   "/admin/opportunities": "Opportunities",
   "/admin/surveys": "Client feedback",
 };
@@ -495,6 +497,7 @@ const ip = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: 
 function SearchIcon() { return <svg {...ip} width={14} height={14}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>; }
 function HomeIcon() { return <svg {...ip}><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9.5V20h12V9.5" /></svg>; }
 function FolderIcon() { return <svg {...ip}><path d="M3 7a1 1 0 0 1 1-1h4.5l2 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg>; }
+function SparkIcon() { return <svg {...ip}><path d="M12 3.5l2.3 5.2 5.7.6-4.3 3.8 1.3 5.6-5-3-5 3 1.3-5.6-4.3-3.8 5.7-.6z" /></svg>; }
 function TasksIcon() { return <svg {...ip}><rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M8.5 12l2.4 2.4 4.6-5" /></svg>; }
 function UserIcon() { return <svg {...ip}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c1-3.1 3.6-4.6 6.5-4.6s5.5 1.5 6.5 4.6" /></svg>; }
 function HandshakeIcon() { return <svg {...ip}><path d="M12 6.5 9.5 4.8a2 2 0 0 0-2.2 0L3 7.5v7l2 1.2" /><path d="m12 6.5 2.5-1.7a2 2 0 0 1 2.2 0L21 7.5v7l-6.8 4.6a2 2 0 0 1-2.4-.1L7 15.5" /><path d="m12 6.5-3 3a1.6 1.6 0 0 0 2.3 2.3L13 10l4 4" /></svg>; }

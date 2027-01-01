@@ -247,6 +247,9 @@ export const FIELDS = {
     onePager: "One-Pager (HTP42)",
     // Skills, one per line. Newer than the table: created lazily, see ensureMemberSkillsField.
     skills: "Skills",
+    // The member's ratings on the HTP42 skills framework (JSON, see
+    // skills-framework.ts). Created lazily, see ensureMemberSkillRatingsField.
+    skillRatings: "Skill Ratings",
   },
   projects: {
     projectCode: "Project Code",
@@ -935,6 +938,8 @@ export type MemberRecord = {
   availabilitySelfReported: boolean;
   // The member's week-by-week answer (raw JSON, "" when never given).
   availabilityWeeks: string;
+  // Ratings on the skills framework (raw JSON, "" when none).
+  skillRatings: string;
   // HTP42 one-pager deck, kept alongside the CV.
   onePager: AttachmentRef | null;
   // Skills / areas of expertise, in the order they were added.
@@ -1279,6 +1284,7 @@ function memberFromRecord(r: AirtableRecord<FieldSet>): MemberRecord {
     availabilityComment: str(r, FIELDS.networkMembers.availabilityComment),
     availabilitySelfReported: str(r, FIELDS.networkMembers.availabilitySource) === "member",
     availabilityWeeks: str(r, FIELDS.networkMembers.availabilityWeeks),
+    skillRatings: str(r, FIELDS.networkMembers.skillRatings),
     onePager: firstAttachment(r, FIELDS.networkMembers.onePager),
     skills: parseSkills(str(r, FIELDS.networkMembers.skills)),
   };
@@ -1342,6 +1348,42 @@ export async function setMemberSkills(recordId: string, skills: string[]): Promi
     { id: recordId, fields: { [FIELDS.networkMembers.skills]: clean.join("\n") } as FieldSet },
   ]);
   return clean;
+}
+
+let memberSkillRatingsFieldReady = false;
+async function ensureMemberSkillRatingsField(): Promise<void> {
+  if (memberSkillRatingsFieldReady) return;
+  const root = (process.env.AIRTABLE_ENDPOINT_URL || "https://api.airtable.com").replace(/\/+$/, "");
+  const metaUrl = `${root}/v0/meta/bases/${env.airtableBaseId}/tables`;
+  const res = await fetch(metaUrl, { headers: { Authorization: `Bearer ${env.airtablePat}` }, cache: "no-store" });
+  if (!res.ok) throw new Error("Could not read the Network Members table.");
+  const data = (await res.json()) as {
+    tables: Array<{ id: string; name: string; fields: Array<{ name: string }> }>;
+  };
+  const table = data.tables.find((t) => t.name === TABLES.networkMembers);
+  if (!table) throw new Error("Network Members table not found.");
+  if (!table.fields.some((f) => f.name === FIELDS.networkMembers.skillRatings)) {
+    const create = await fetch(`${metaUrl}/${table.id}/fields`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.airtablePat}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: FIELDS.networkMembers.skillRatings,
+        type: "multilineText",
+        description:
+          "The member's ratings on the HTP42 skills framework (JSON: skill id, level 1-5, years, last used, interest, evidence). Maintained by the HTP42 portal.",
+      }),
+    });
+    if (!create.ok) throw new Error("Could not create the Skill Ratings field.");
+  }
+  memberSkillRatingsFieldReady = true;
+}
+
+// Replace a member's ratings on the skills framework (already serialized).
+export async function setMemberSkillRatings(recordId: string, json: string): Promise<void> {
+  await ensureMemberSkillRatingsField();
+  await base(TABLES.networkMembers).update([
+    { id: recordId, fields: { [FIELDS.networkMembers.skillRatings]: json } as FieldSet },
+  ]);
 }
 
 // cache(): the layout, the page gate and the sidebar all ask for the signed-in

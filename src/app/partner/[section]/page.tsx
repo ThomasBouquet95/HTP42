@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { listSkillCatalogSafe } from "@/lib/skills-catalog-store";
 import { getSession } from "@/lib/auth";
 import { canAccessPartnerTier } from "@/lib/session";
 import {
@@ -36,10 +37,11 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
 
   let body: React.ReactNode;
   if (section === "network") {
-    const [members, staffings, candidates] = await Promise.all([
+    const [members, staffings, candidates, catalog] = await Promise.all([
       listAllMembers(),
       listAllStaffings(),
       listCandidates(),
+      listSkillCatalogSafe(),
     ]);
     body = (
       <PartnerNetwork
@@ -61,6 +63,7 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
           billingCompanyAddress: "",
         }))}
         confidentialRateIds={members.filter(rateIsConfidential).map((m) => m.id)}
+        catalog={catalog}
         staffings={staffings.map((s) => ({
           memberRecordIds: s.memberRecordIds,
           status: s.status,

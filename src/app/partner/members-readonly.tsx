@@ -1,12 +1,15 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { FilterBar, FilterMultiSelect } from "@/components/filters";
+import { FilterBar, FilterMultiSelect, FilterSelect } from "@/components/filters";
 import { SearchInput } from "@/components/search-input";
 import { DataTable, PersonCell, Td, Th, Tr } from "@/components/data-table";
 import { StatusPill } from "@/components/badge";
 import { DownloadChip } from "@/components/download-chip";
-import { searchMember, searchTerms } from "@/lib/member-search";
+import { searchTerms } from "@/lib/member-search";
+import { SKILL_LEVEL_FILTER, searchNetworkMember } from "@/lib/network-search";
+import { parseSkillRatings, type CatalogSkill } from "@/lib/skills-framework";
+import { SkillRatingsSummary } from "@/components/skill-ratings-summary";
 import { SkillsEditor } from "@/components/skills-editor";
 import { NetworkLevelBadge } from "@/components/network-level-badge";
 import { AvailabilityStatusBadge } from "@/components/availability-badge";
@@ -34,7 +37,9 @@ export function PartnerMembers({
   confidentialRateIds,
   staffings,
   levels,
+  catalog,
 }: {
+  catalog: CatalogSkill[];
   confidentialRateIds: string[];
   members: MemberAdminRecord[];
   staffings: StaffingLite[];
@@ -47,6 +52,12 @@ export function PartnerMembers({
   const [levelFilter, setLevelFilter] = useState<string[]>([]);
   const [availFilter, setAvailFilter] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [skillLevel, setSkillLevel] = useState("All");
+  const catalogById = useMemo(() => new Map(catalog.map((s) => [s.id, s])), [catalog]);
+  const ratingsByMember = useMemo(
+    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings).ratings])),
+    [members],
+  );
 
   const projectsByMember = useMemo(() => {
     const map = new Map<string, { code: string; name: string }[]>();
@@ -70,8 +81,9 @@ export function PartnerMembers({
   }, [members]);
   const [countryFilter, setCountryFilter] = useState<string[]>([]);
 
-  // Search looks at what people do, not only who they are: skills, title,
-  // description, current projects, legal entity. See lib/member-search.
+  // Search looks at what people do, not only who they are: rated skills of the
+  // framework (a higher level ranks higher), skills, title, description,
+  // current projects, legal entity. See lib/network-search.
   const { filtered, reasons } = useMemo(() => {
     const terms = searchTerms(search);
     const reasons = new Map<string, { label: string; snippet: string }>();
@@ -82,21 +94,15 @@ export function PartnerMembers({
       if (levelFilter.length && !levelFilter.includes(m.networkLevel || "Guest")) return false;
       if (availFilter.length && !availFilter.includes(m.availabilityStatus || "No response")) return false;
       if (countryFilter.length && !countryFilter.includes(m.country)) return false;
-      if (terms.length === 0) return true;
-      const projects = projectsByMember.get(m.id) ?? [];
-      const hit = searchMember(
-        [
-          { label: "", text: m.fullName, weight: 10 },
-          { label: "", text: m.memberCode, weight: 10 },
-          ...m.skills.map((s) => ({ label: "Skill", text: s, weight: 8 })),
-          { label: "Title", text: m.title, weight: 6 },
-          ...projects.map((p) => ({ label: "Project", text: `${p.code} ${p.name}`, weight: 4 })),
-          { label: "Description", text: m.introduction, weight: 3 },
-          { label: "Legal entity", text: m.legalEntity, weight: 2 },
-          { label: "Availability", text: `${m.availability} ${m.availabilityComment}`.trim(), weight: 2 },
-          { label: "", text: `${m.email} ${m.role} ${m.networkLevel} ${m.country}`, weight: 2 },
-        ],
+      const minLevel = skillLevel === "All" ? 0 : Number(skillLevel);
+      if (terms.length === 0 && minLevel === 0) return true;
+      const hit = searchNetworkMember(
+        m,
+        ratingsByMember.get(m.id) ?? {},
+        projectsByMember.get(m.id) ?? [],
         terms,
+        catalogById,
+        minLevel,
       );
       if (!hit) return false;
       scores.set(m.id, hit.score);
@@ -111,7 +117,7 @@ export function PartnerMembers({
       terms.length ? (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || byLevel(a, b) : byLevel(a, b),
     );
     return { filtered: list, reasons };
-  }, [members, search, roleFilter, statusFilter, levelFilter, availFilter, countryFilter, projectsByMember, levels]);
+  }, [members, search, roleFilter, statusFilter, levelFilter, availFilter, countryFilter, projectsByMember, levels, skillLevel, ratingsByMember, catalogById]);
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -139,6 +145,7 @@ export function PartnerMembers({
         <FilterMultiSelect label="Level" selected={levelFilter} onChange={setLevelFilter} options={levels.map((l) => ({ value: l, label: l }))} />
         <FilterMultiSelect label="Availability" selected={availFilter} onChange={setAvailFilter} options={AVAILABILITY_STATUSES.map((s) => ({ value: s, label: s }))} />
         <FilterMultiSelect label="Country" selected={countryFilter} onChange={setCountryFilter} options={countryOptions.map((c) => ({ value: c, label: c }))} />
+        <FilterSelect label="Skill level" value={skillLevel} onChange={setSkillLevel} options={SKILL_LEVEL_FILTER} allLabel="Any skill level" />
       </FilterBar>
 
       {filtered.length === 0 ? (
@@ -245,7 +252,11 @@ export function PartnerMembers({
                           <Field label="Availability note" className="sm:col-span-2">{m.availabilityComment || "—"}</Field>
                         </dl>
                         <div className="mt-2 border-t border-slate-200 pt-2">
-                          <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills</div>
+                          <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Skills framework</div>
+                          <SkillRatingsSummary json={m.skillRatings} catalogById={catalogById} />
+                        </div>
+                        <div className="mt-2 border-t border-slate-200 pt-2">
+                          <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-400">Other skills</div>
                           <SkillsEditor memberId={m.id} initial={m.skills} />
                         </div>
                         {m.introduction ? (

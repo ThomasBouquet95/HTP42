@@ -19,6 +19,7 @@ import { DataTable, Td, Th, Tr } from "@/components/data-table";
 import { REFERRAL_LABELS, SHARE_LABELS } from "@/lib/retribution-model";
 import type { PersonalLine } from "@/lib/retribution-server";
 import { PartnerMembers } from "./members-readonly";
+import type { CatalogSkill } from "@/lib/skills-framework";
 import { PartnerProjects, type ProjectTeamEntry } from "./projects-readonly";
 
 type LinkOpt = { id: string; code: string; name: string };
@@ -69,12 +70,14 @@ function Tabs<T extends string>({
 export function PartnerNetwork({
   members,
   confidentialRateIds,
+  catalog,
   staffings,
   levels,
   candidates,
   candidateStatuses,
 }: {
   confidentialRateIds: string[];
+  catalog: CatalogSkill[];
   members: MemberAdminRecord[];
   staffings: StaffingLite[];
   levels: readonly NetworkLevel[];
@@ -94,7 +97,7 @@ export function PartnerNetwork({
         ]}
       />
       {tab === "members" ? (
-        <PartnerMembers members={members} confidentialRateIds={confidentialRateIds} staffings={staffings} levels={levels} />
+        <PartnerMembers members={members} confidentialRateIds={confidentialRateIds} staffings={staffings} levels={levels} catalog={catalog} />
       ) : (
         <CandidatesClient candidates={candidates} statuses={candidateStatuses} />
       )}

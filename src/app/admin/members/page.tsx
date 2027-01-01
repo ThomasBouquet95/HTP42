@@ -15,6 +15,7 @@ import {
   NETWORK_LEVELS,
 } from "@/lib/airtable";
 import { toEur } from "@/lib/earnings";
+import { listSkillCatalogSafe } from "@/lib/skills-catalog-store";
 import { MembersAdminClient } from "./members-client";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +24,13 @@ export default async function AdminMembersPage() {
   const access = await requireAdminPage("members");
   if (!access) redirect("/admin");
 
-  const [members, staffings, invoices, projects, surveys] = await Promise.all([
+  const [members, staffings, invoices, projects, surveys, catalog] = await Promise.all([
     listAllMembers(),
     listAllStaffings(),
     listAllInvoices(),
     listProjects(),
     listSurveys(),
+    listSkillCatalogSafe(),
   ]);
 
   // Members whose role is not yet on the Admin / Partner / Member model —
@@ -90,6 +92,7 @@ export default async function AdminMembersPage() {
           staffings={staffingsLite}
           billed={billed}
           ratings={ratings}
+          catalog={catalog}
         />
     </main>
   );
