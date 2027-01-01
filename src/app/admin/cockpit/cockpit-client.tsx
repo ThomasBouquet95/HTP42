@@ -137,7 +137,7 @@ export function CockpitClient({
       ) : (
       <>
       {/* KPI cards */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 [&>*]:min-w-0 sm:grid-cols-3">
         <StatCard
           label="Inflow (EUR)"
           value={totals.inflowEur.toLocaleString("en-US", { maximumFractionDigits: 2 })}
@@ -195,7 +195,7 @@ export function CockpitClient({
 
       {/* Charts. Two wide charts on top (they need horizontal room to
           breathe), the status breakdown spans full width below. */}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 [&>*]:min-w-0 lg:grid-cols-2">
         <ChartCard title="Monthly inflow vs outflow (EUR)">
           <MonthlyBarChart rows={monthly} showPlannedSplit={scope === "all"} />
         </ChartCard>

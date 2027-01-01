@@ -80,6 +80,12 @@ export function AppShell({
   const [palette, setPalette] = useState(false);
 
   useEffect(() => setDrawer(false), [pathname]);
+  // Phones have a bottom bar: keep page content and toasts clear of it
+  // (see globals.css).
+  useEffect(() => {
+    document.body.classList.add("has-mobile-nav");
+    return () => document.body.classList.remove("has-mobile-nav");
+  }, []);
   // ⌘K / Ctrl+K opens the quick-jump from anywhere; Esc closes overlays.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -142,17 +148,7 @@ export function AppShell({
           `max-w-* mx-auto` container fills the width instead of shrink-wrapping. */}
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/90 px-3 py-2 backdrop-blur sm:hidden">
-          <button
-            type="button"
-            onClick={() => setDrawer(true)}
-            aria-label="Open menu"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-            </svg>
-          </button>
-          <Link href="/dashboard" aria-label="HTP42 home">
+          <Link href="/dashboard" aria-label="HTP42 home" className="flex h-10 items-center px-1">
             <Image src="/htp42-mark.png" alt="HTP42" width={580} height={326} className="h-5 w-auto" priority />
           </Link>
           <span className="flex-1" />
@@ -160,13 +156,59 @@ export function AppShell({
             type="button"
             onClick={() => setPalette(true)}
             aria-label="Search"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
           >
             <SearchIcon />
           </button>
         </header>
         {children}
       </div>
+
+      {/* Phones: the main places sit under the thumb; Menu opens everything else. */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      >
+        <ul className="flex">
+          {mainItems
+            .filter((i) => i.href !== "/tasks" && i.href !== "/profile")
+            .map((i) => {
+              const active = !drawer && i.match(pathname);
+              return (
+                <li key={i.href} className="min-w-0 flex-1">
+                  <Link
+                    href={i.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium [&>svg]:h-5 [&>svg]:w-5 ${
+                      active ? "text-brand-700" : "text-slate-500"
+                    }`}
+                  >
+                    {i.icon}
+                    <span className="max-w-full truncate px-1">{i.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          <li className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setDrawer(true)}
+              aria-label="Open menu"
+              aria-expanded={drawer}
+              className={`flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                drawer || !mainItems.some((i) => i.href !== "/tasks" && i.href !== "/profile" && i.match(pathname))
+                  ? "text-brand-700"
+                  : "text-slate-500"
+              }`}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+              </svg>
+              <span>Menu</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
 
       {drawer ? (
         <div className="fixed inset-0 z-50 sm:hidden">

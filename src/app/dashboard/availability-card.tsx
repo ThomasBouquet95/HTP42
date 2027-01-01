@@ -99,14 +99,14 @@ export function AvailabilityCard({
       </div>
 
       {/* One row per month, one square per week (the number is its Monday). */}
-      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1" role="group" aria-label="Your availability for the coming weeks">
+      <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 sm:gap-y-1" role="group" aria-label="Your availability for the coming weeks">
         {groupByMonth(weeks).map((g) => (
           <div key={g.key} className="flex min-w-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setMonth(g.key, nextState(g.weeks[0].value))}
               title={`Change all of ${g.label}`}
-              className="w-7 shrink-0 rounded text-left text-[11px] font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+              className="w-9 shrink-0 self-stretch rounded text-left text-xs font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:w-7 sm:text-[11px]"
             >
               {g.label}
             </button>
@@ -117,7 +117,7 @@ export function AvailabilityCard({
                 onClick={() => setWeek(w.monday, nextState(w.value))}
                 aria-label={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}. Click to change.`}
                 title={`Week of ${weekLabel(w.monday)}: ${WEEK_LABEL[w.value]}${w.value !== w.auto ? ` (changed by you, your projects suggest ${WEEK_LABEL[w.auto].toLowerCase()})` : ""}`}
-                className={`relative h-6 min-w-0 max-w-[2.5rem] flex-1 rounded border text-center text-[11px] font-semibold tabular-nums leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${CHIP[w.value]}`}
+                className={`relative h-9 min-w-0 max-w-[3.75rem] flex-1 rounded border text-center text-xs font-semibold sm:h-6 sm:max-w-[2.5rem] sm:text-[11px] tabular-nums leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${CHIP[w.value]}`}
               >
                 {Number(w.monday.slice(8))}
                 {w.value !== w.auto ? <span className="absolute right-0.5 top-0.5 h-1 w-1 rounded-full bg-slate-600" aria-hidden /> : null}
@@ -134,7 +134,7 @@ export function AvailabilityCard({
             {WEEK_LABEL[s]}
           </span>
         ))}
-        <span className="min-w-0 flex-1 truncate">Click a week or a month to change it.</span>
+        <span className="min-w-0 flex-1 truncate"><span className="sm:hidden">Tap</span><span className="hidden sm:inline">Click</span> a week or a month to change it.</span>
         {changed ? (
           <button
             type="button"
@@ -169,7 +169,7 @@ export function AvailabilityCard({
           type="button"
           onClick={() => void save()}
           disabled={busy || (confirmed && !dirty)}
-          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+          className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 max-sm:min-h-10 max-sm:px-4"
         >
           {busy ? "Saving…" : confirmed || dirty ? "Save" : "Confirm"}
         </button>

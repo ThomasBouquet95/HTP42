@@ -439,7 +439,7 @@ export function SummaryClient({
             For {memberLabel} <span className="font-mono">({memberCode})</span>
           </span>
         </div>
-        <table className="w-full text-xs">
+        <table className="w-full max-sm:min-w-[46rem] text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Week</th>

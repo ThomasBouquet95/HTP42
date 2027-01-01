@@ -17,7 +17,7 @@ export function FilterBar({ children, className }: { children: ReactNode; classN
 
 // Shared control chrome so every filter (select, date, search) is the same
 // height and shape and lines up in one row.
-const FILTER_H = "h-8";
+const FILTER_H = "h-9 sm:h-8";
 const chevronBg = {
   backgroundImage:
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='none' stroke='%2394a3b8' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' d='M1.5 3l2.5 2.5L6.5 3'/></svg>\")",
@@ -300,7 +300,7 @@ export function SegmentedTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-9 ${
               active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
             }`}
           >

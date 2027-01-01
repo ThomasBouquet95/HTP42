@@ -567,7 +567,7 @@ export function ContractsAdminClient({
       </div>
 
       <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
-        <table className="w-full table-fixed text-xs">
+        <table className="w-full max-sm:min-w-[56rem] table-fixed text-xs">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
             <tr>
               <th className="w-6 px-1 py-1.5" />

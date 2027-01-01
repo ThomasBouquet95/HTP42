@@ -43,6 +43,22 @@ h1, h2, h3 {
   body.has-mobile-nav {
     padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
   }
+
+  /* A grid cell never forces the page wider than the phone: a wide table or
+     chart inside it scrolls in its own frame instead. (Grid items default to
+     min-width:auto, which lets their content push the whole page sideways.) */
+  .grid > * {
+    min-width: 0;
+  }
+
+  /* Toasts and sticky save bars sit above the bottom bar, not under it. */
+  body.has-mobile-nav .fixed.bottom-4 {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  body.has-mobile-nav .sticky.bottom-0,
+  body.has-mobile-nav .sticky.bottom-3 {
+    bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Keep the reserved space aligned exactly with Tailwind's `sm:hidden` on the

@@ -215,7 +215,8 @@ export function buttonClasses(
 ): string {
   const base =
     "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1 active:scale-[.98] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100";
-  const sz = size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm";
+  // Phones get a taller hit area; the look on larger screens is unchanged.
+  const sz = size === "sm" ? "px-2.5 py-1 text-xs max-sm:min-h-9 max-sm:px-3" : "px-3 py-1.5 text-sm max-sm:min-h-10";
   const toneCls =
     tone === "primary"
       ? "bg-brand-600 text-white shadow-sm hover:bg-brand-700"

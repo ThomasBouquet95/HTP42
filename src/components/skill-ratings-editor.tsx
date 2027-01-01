@@ -51,6 +51,19 @@ export function SkillRatingsEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  // On a phone the full list is far too long to scroll: categories start
+  // folded (name and count) and open on a tap. Searching or "rated only"
+  // shows everything that matches.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setPhone(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const folding = phone && view !== "rated" && !query.trim();
 
   const ratedCount = Object.keys(ratings).length;
   const changes = useMemo(() => {
@@ -259,15 +272,46 @@ export function SkillRatingsEditor({
             </div>
           ) : (
             <div className="space-y-3">
-              {groups.map((g) => (
-                <section key={g.key} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  <header className="flex flex-wrap items-baseline gap-x-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
+              {groups.map((g) => {
+                const folded = folding && !openGroups.has(g.key);
+                const ratedHere = g.skills.filter((s) => ratings[s.id]).length;
+                const heading = (
+                  <>
                     <h2 className="text-xs font-semibold text-slate-900">{g.category}</h2>
                     <span className="text-[11px] text-slate-500">{domainName(g.domain)}</span>
-                    {g.domain === "LNG" ? (
+                    {g.domain === "LNG" && !folded ? (
                       <span className="text-[11px] text-slate-500">· 1 = A2, 2 = B1, 3 = B2, 4 = C1, 5 = C2 or native</span>
                     ) : null}
-                  </header>
+                  </>
+                );
+                return (
+                <section key={g.key} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                  {folding ? (
+                    <button
+                      type="button"
+                      aria-expanded={!folded}
+                      onClick={() =>
+                        setOpenGroups((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(g.key)) next.delete(g.key);
+                          else next.add(g.key);
+                          return next;
+                        })
+                      }
+                      className={`flex w-full items-center gap-3 bg-slate-50 px-4 py-3 text-left ${folded ? "" : "border-b border-slate-200"}`}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">{heading}</span>
+                      <span className={`shrink-0 text-[11px] tabular-nums ${ratedHere ? "font-semibold text-brand-700" : "text-slate-400"}`}>
+                        {ratedHere}/{g.skills.length}
+                      </span>
+                      <svg viewBox="0 0 20 20" width="14" height="14" className={`shrink-0 text-slate-400 transition-transform ${folded ? "" : "rotate-90"}`} aria-hidden>
+                        <path d="M8 6l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  ) : (
+                    <header className="flex flex-wrap items-baseline gap-x-2 border-b border-slate-200 bg-slate-50 px-4 py-2">{heading}</header>
+                  )}
+                  {folded ? null : (
                   <ul>
                     {g.skills.map((s) => {
                       const r = ratings[s.id];
@@ -283,8 +327,8 @@ export function SkillRatingsEditor({
                               </div>
                               {s.description && g.domain !== "LNG" ? <div className="text-[11px] leading-snug text-slate-500">{s.description}</div> : null}
                             </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              <div className="flex gap-1" role="group" aria-label={`Level for ${s.name}`}>
+                            <div className="flex min-w-0 items-center gap-2 sm:shrink-0">
+                              <div className="flex shrink-0 gap-1" role="group" aria-label={`Level for ${s.name}`}>
                                 {SKILL_LEVELS.map((l) => (
                                   <button
                                     key={l.level}
@@ -293,7 +337,7 @@ export function SkillRatingsEditor({
                                     aria-label={`${s.name}: ${l.level}, ${l.label}`}
                                     title={`${l.level} · ${g.domain === "LNG" ? LANGUAGE_LEVELS[l.level] : l.label}${r?.level === l.level ? " (click to clear)" : ""}`}
                                     onClick={() => setLevel(s.id, l.level)}
-                                    className={`h-7 w-7 rounded-md border text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                                    className={`h-9 w-9 rounded-md border text-xs font-semibold sm:h-7 sm:w-7 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
                                       r && l.level <= r.level
                                         ? "border-brand-600 bg-brand-600 text-white"
                                         : "border-slate-300 bg-white text-slate-500 hover:border-brand-400 hover:text-brand-700"
@@ -303,7 +347,7 @@ export function SkillRatingsEditor({
                                   </button>
                                 ))}
                               </div>
-                              <span className="w-[5.5rem] truncate text-[11px] font-medium text-slate-700">
+                              <span className="min-w-0 truncate text-[11px] font-medium text-slate-700 sm:w-[5.5rem]">
                                 {r ? (g.domain === "LNG" ? LANGUAGE_LEVELS[r.level] : levelLabel(r.level)) : <span className="font-normal text-slate-400">Not rated</span>}
                               </span>
                               <button
@@ -311,7 +355,7 @@ export function SkillRatingsEditor({
                                 onClick={() => toggleDetails(s.id)}
                                 disabled={!r || hasDetails}
                                 aria-expanded={open}
-                                className="w-12 shrink-0 text-right text-[11px] font-medium text-brand-700 hover:underline disabled:invisible"
+                                className="ml-auto w-12 shrink-0 py-2 text-right text-[11px] font-medium text-brand-700 hover:underline disabled:invisible sm:ml-0 sm:py-0"
                               >
                                 {open ? "Hide" : "Details"}
                               </button>
@@ -367,13 +411,15 @@ export function SkillRatingsEditor({
                       );
                     })}
                   </ul>
+                  )}
                 </section>
-              ))}
+                );
+              })}
             </div>
           )}
 
           {/* Stays at the bottom of the screen while the list scrolls. */}
-          <div className="sticky bottom-3 z-20 mt-4 flex items-center gap-3 rounded-lg border border-slate-200 bg-white/95 px-4 py-2.5 shadow-md backdrop-blur">
+          <div className="sticky bottom-3 z-20 mt-4 flex items-center gap-3 rounded-lg border border-slate-200 bg-white/95 px-4 py-2 shadow-md backdrop-blur sm:py-2.5">
             <span className={`min-w-0 flex-1 text-xs ${error ? "text-rose-600" : "text-slate-600"}`} role="status">
               {error
                 ? error
@@ -402,7 +448,7 @@ export function SkillRatingsEditor({
               type="button"
               onClick={() => void save()}
               disabled={busy || changes === 0}
-              className="shrink-0 rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+              className="shrink-0 rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 max-sm:min-h-9"
             >
               {busy ? "Saving…" : "Save"}
             </button>

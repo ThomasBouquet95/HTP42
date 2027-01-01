@@ -821,10 +821,10 @@ function TaskList({
   });
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full text-xs">
+      <table className="w-full max-sm:min-w-[46rem] text-xs">
         <thead className="bg-slate-50 text-slate-500">
           <tr>
-            <th className="px-3 py-2 text-left font-medium" style={{ width: "30%" }}>Task</th>
+            <th className="min-w-[13rem] px-3 py-2 text-left font-medium" style={{ width: "30%" }}>Task</th>
             <th className="px-3 py-2 text-left font-medium whitespace-nowrap w-px">Project</th>
             <th className="px-3 py-2 text-left font-medium whitespace-nowrap w-px">Status</th>
             <th className="px-3 py-2 text-left font-medium whitespace-nowrap w-px">Priority</th>

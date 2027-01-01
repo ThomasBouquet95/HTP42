@@ -192,8 +192,8 @@ export function SkillsAdminClient({
               To find people by skill, search on the Members page.
             </span>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full border-separate border-spacing-0 text-xs">
+          <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full max-sm:min-w-[30rem] border-separate border-spacing-0 text-xs">
               <thead>
                 <tr>
                   <th className={`${TH} pl-4`}>Member</th>
@@ -266,7 +266,7 @@ export function SkillsAdminClient({
             />
             <span className="ml-auto text-[11px] text-slate-500">{shownSkills.length} shown</span>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full border-separate border-spacing-0 text-xs">
               <thead>
                 <tr>
