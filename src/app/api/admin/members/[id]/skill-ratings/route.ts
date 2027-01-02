@@ -7,7 +7,10 @@ import { saveSkillRatings } from "@/lib/skill-ratings-server";
 
 export const runtime = "nodejs";
 
-const schema = z.object({ ratings: z.record(z.string().max(16), z.unknown()) });
+const schema = z.object({
+  ratings: z.record(z.string().max(16), z.unknown()),
+  roles: z.array(z.string().max(80)).max(40).default([]),
+});
 
 // An admin corrects or completes a member's ratings on the skills framework.
 // Follows the Members page permission.
@@ -21,7 +24,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   try {
     const member = await getMemberById(id);
     if (!member) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json(await saveSkillRatings(id, parsed.data.ratings, "team"));
+    return NextResponse.json(await saveSkillRatings(id, parsed.data.ratings, parsed.data.roles, "team"));
   } catch (e) {
     return apiError(e, "save the skills");
   }

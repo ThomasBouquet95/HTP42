@@ -151,7 +151,7 @@ export function MembersAdminClient({
   const [skillLevel, setSkillLevel] = useState("All");
   const catalogById = useMemo(() => new Map(catalog.map((s) => [s.id, s])), [catalog]);
   const skillRatingsByMember = useMemo(
-    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings).ratings])),
+    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings)])),
     [members],
   );
   // Active projects per member (non-Completed staffing = current/upcoming),
@@ -376,7 +376,8 @@ export function MembersAdminClient({
       if (terms.length === 0 && minLevel === 0) return true;
       const hit = searchNetworkMember(
         m,
-        skillRatingsByMember.get(m.id) ?? {},
+        skillRatingsByMember.get(m.id)?.ratings ?? {},
+        skillRatingsByMember.get(m.id)?.roles ?? [],
         staffing.projectsByMember.get(m.id) ?? [],
         terms,
         catalogById,

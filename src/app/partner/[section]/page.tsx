@@ -17,6 +17,7 @@ import {
 } from "@/lib/airtable";
 import { loadRetributionData, personalRetribution } from "@/lib/retribution-server";
 import { PartnerBusiness, PartnerFinance, PartnerNetwork } from "../partner-workspace";
+import { PartnerPartsNav } from "../parts-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -125,5 +126,10 @@ export default async function PartnerSectionPage({ params }: { params: Promise<{
     notFound();
   }
 
-  return <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">{body}</main>;
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <PartnerPartsNav />
+      {body}
+    </main>
+  );
 }

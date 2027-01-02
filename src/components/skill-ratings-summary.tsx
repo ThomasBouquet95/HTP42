@@ -67,15 +67,32 @@ export function SkillRatingsSummary({
     </a>
   ) : null;
 
+  const roles = stored.roles.length ? (
+    <div className="mb-2 gap-2 sm:flex">
+      <div className="shrink-0 pt-0.5 text-[11px] text-slate-500 sm:w-44">Roles they can take</div>
+      <div className="flex min-w-0 flex-wrap gap-1">
+        {stored.roles.map((r) => (
+          <span key={r} className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium leading-tight text-slate-800">
+            {r}
+          </span>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   if (rated.length === 0) {
     return (
-      <p className="text-xs text-slate-500">
-        No skill rated on the framework yet. {edit}
-      </p>
+      <div>
+        {roles}
+        <p className="text-xs text-slate-500">
+          No skill rated on the framework yet. {edit}
+        </p>
+      </div>
     );
   }
   return (
     <div>
+      {roles}
       <dl className="space-y-1.5">
         {SKILL_DOMAINS.filter((d) => shown.some((x) => x.skill.domain === d.code)).map((d) => (
           <div key={d.code} className="gap-2 sm:flex">

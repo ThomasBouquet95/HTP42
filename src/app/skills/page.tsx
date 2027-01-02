@@ -18,13 +18,13 @@ export default async function MySkillsPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <PageHeader title="Your skills" />
+      <PageHeader title="Your roles and skills" />
       <p className="-mt-2 mb-4 max-w-3xl text-xs text-slate-500">
-        Rate the skills you have, on the same 1 to 5 scale for everyone in the network. The team uses it to find the
-        right people for a mission. Rate only what you have and leave the rest: most people rate 25 to 60 skills. Years,
-        last use, interest and evidence are optional.
+        Tell us which roles you can take, then rate your skills on the same 1 to 5 scale as everyone in the network.
+        The team uses both to find the right people for a mission. Rate only what you have: most people rate 25 to 60
+        skills. Years, last use, interest and evidence are optional.
       </p>
-      <SkillRatingsEditor catalog={catalog} initial={stored.ratings} initialUpdatedOn={stored.updatedOn} saveUrl="/api/skills" />
+      <SkillRatingsEditor catalog={catalog} initial={stored.ratings} initialRoles={stored.roles} initialUpdatedOn={stored.updatedOn} saveUrl="/api/skills" />
     </main>
   );
 }

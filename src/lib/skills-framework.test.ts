@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { searchMember, searchTerms } from "./member-search";
 import {
+  ROLE_PROFILES,
   SKILL_DOMAINS,
+  roleSkillLevels,
   cleanSkillRatings,
   isSkillId,
   mergeCatalog,
@@ -46,6 +48,29 @@ describe("skills catalog", () => {
   });
 });
 
+describe("roles", () => {
+  it("point only at skills of the catalog, with levels 1 to 5", () => {
+    expect(ROLE_PROFILES).toHaveLength(13);
+    for (const r of ROLE_PROFILES) {
+      expect(r.skills.length).toBeGreaterThan(0);
+      for (const s of r.skills) {
+        expect(ids.has(s.id), `${r.name} ${s.id}`).toBe(true);
+        expect(s.minLevel).toBeGreaterThanOrEqual(1);
+        expect(s.minLevel).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it("give the core skills of the chosen roles, at the highest level expected", () => {
+    expect(roleSkillLevels([]).size).toBe(0);
+    const one = roleSkillLevels(["Biostatistician"]);
+    expect(one.get("BST-01-01")).toBe(4);
+    const two = roleSkillLevels(["Biostatistician", "Statistical Programmer (SAS)"]);
+    expect(two.size).toBeGreaterThan(one.size);
+    expect(two.get("PRG-01-01")).toBe(4);
+  });
+});
+
 describe("skill ratings", () => {
   it("keeps valid ratings of known skills only", () => {
     const clean = cleanSkillRatings(
@@ -70,8 +95,10 @@ describe("skill ratings", () => {
       "CDM-01-03": { level: 2, years: null, lastUsed: "", interest: "", evidence: "" },
     };
     const json = serializeSkillRatings(ratings, "2027-01-04", "member");
-    expect(parseSkillRatings(json)).toEqual({ ratings, updatedOn: "2027-01-04", updatedBy: "member" });
-    expect(parseSkillRatings("")).toEqual({ ratings: {}, updatedOn: "", updatedBy: "" });
+    expect(parseSkillRatings(json)).toEqual({ ratings, roles: [], updatedOn: "2027-01-04", updatedBy: "member" });
+    expect(parseSkillRatings("")).toEqual({ ratings: {}, roles: [], updatedOn: "", updatedBy: "" });
+    const withRoles = serializeSkillRatings(ratings, "2027-01-04", "team", ["Biostatistician", "Made-up role", "Clinical Data Manager / Lead", "Biostatistician"]);
+    expect(parseSkillRatings(withRoles).roles).toEqual(["Clinical Data Manager / Lead", "Biostatistician"]);
     expect(parseSkillRatings("{oops").ratings).toEqual({});
     expect(parseSkillRatings('{"r":[1,2]}').ratings).toEqual({});
   });

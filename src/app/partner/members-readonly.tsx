@@ -55,7 +55,7 @@ export function PartnerMembers({
   const [skillLevel, setSkillLevel] = useState("All");
   const catalogById = useMemo(() => new Map(catalog.map((s) => [s.id, s])), [catalog]);
   const ratingsByMember = useMemo(
-    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings).ratings])),
+    () => new Map(members.map((m) => [m.id, parseSkillRatings(m.skillRatings)])),
     [members],
   );
 
@@ -98,7 +98,8 @@ export function PartnerMembers({
       if (terms.length === 0 && minLevel === 0) return true;
       const hit = searchNetworkMember(
         m,
-        ratingsByMember.get(m.id) ?? {},
+        ratingsByMember.get(m.id)?.ratings ?? {},
+        ratingsByMember.get(m.id)?.roles ?? [],
         projectsByMember.get(m.id) ?? [],
         terms,
         catalogById,

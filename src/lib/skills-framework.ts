@@ -3,6 +3,7 @@
 // every member rates themselves. Pure and client-safe: no Airtable here.
 
 import seed from "./skills-catalog-seed.json";
+import roleSeed from "./skills-roles-seed.json";
 import type { SearchField } from "./member-search";
 
 export const SKILL_DOMAINS = [
@@ -72,7 +73,42 @@ export type SkillRating = {
   evidence: string;
 };
 export type SkillRatings = Record<string, SkillRating>;
-export type StoredSkillRatings = { ratings: SkillRatings; updatedOn: string; updatedBy: "member" | "team" | "" };
+export type StoredSkillRatings = {
+  ratings: SkillRatings;
+  // Roles the member says they can take (names from ROLE_PROFILES).
+  roles: string[];
+  updatedOn: string;
+  updatedBy: "member" | "team" | "";
+};
+
+/* ------------------------------------------------------------------ roles */
+
+// The typical HTP42 roles, each with its core skills and the level a client
+// expects for them. A member picks the roles they can take; the core skills
+// are then the first ones to rate.
+export type RoleProfile = { name: string; skills: { id: string; minLevel: number }[] };
+export const ROLE_PROFILES: RoleProfile[] = (roleSeed as [string, [string, number][]][]).map(([name, skills]) => ({
+  name,
+  skills: skills.map(([id, minLevel]) => ({ id, minLevel })),
+}));
+const ROLE_NAMES = new Set(ROLE_PROFILES.map((r) => r.name));
+
+// Known roles only, in the framework's order, each once.
+export function cleanRoles(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const wanted = new Set(input.filter((x): x is string => typeof x === "string" && ROLE_NAMES.has(x)));
+  return ROLE_PROFILES.map((r) => r.name).filter((n) => wanted.has(n));
+}
+
+// For the chosen roles: each core skill with the highest level expected of it.
+export function roleSkillLevels(roles: string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of ROLE_PROFILES) {
+    if (!roles.includes(r.name)) continue;
+    for (const s of r.skills) out.set(s.id, Math.max(out.get(s.id) ?? 0, s.minLevel));
+  }
+  return out;
+}
 
 /* ---------------------------------------------------------------- catalog */
 
@@ -151,8 +187,13 @@ export function cleanSkillRatings(input: unknown, validIds: ReadonlySet<string>)
 }
 
 // Stored compactly in one text field of the member:
-// {"v":1,"on":"2027-01-04","by":"member","r":{"PRG-04-02":{"l":4,"y":8,"u":"C","i":"W","e":"Phase 3 ADaM lead"}}}
-export function serializeSkillRatings(ratings: SkillRatings, updatedOn: string, updatedBy: "member" | "team"): string {
+// {"v":1,"on":"2027-01-04","by":"member","ro":["Biostatistician"],"r":{"PRG-04-02":{"l":4,"y":8,"u":"C","i":"W","e":"Phase 3 ADaM lead"}}}
+export function serializeSkillRatings(
+  ratings: SkillRatings,
+  updatedOn: string,
+  updatedBy: "member" | "team",
+  roles: string[] = [],
+): string {
   const r: Record<string, Record<string, unknown>> = {};
   for (const id of Object.keys(ratings).sort(compareSkillIds)) {
     const x = ratings[id];
@@ -164,14 +205,15 @@ export function serializeSkillRatings(ratings: SkillRatings, updatedOn: string, 
       ...(x.evidence ? { e: x.evidence } : {}),
     };
   }
-  return JSON.stringify({ v: 1, on: updatedOn, by: updatedBy, r });
+  const ro = cleanRoles(roles);
+  return JSON.stringify({ v: 1, on: updatedOn, by: updatedBy, ...(ro.length ? { ro } : {}), r });
 }
 
 export function parseSkillRatings(json: string): StoredSkillRatings {
-  const empty: StoredSkillRatings = { ratings: {}, updatedOn: "", updatedBy: "" };
+  const empty: StoredSkillRatings = { ratings: {}, roles: [], updatedOn: "", updatedBy: "" };
   if (!json) return empty;
   try {
-    const data = JSON.parse(json) as { on?: unknown; by?: unknown; r?: Record<string, Record<string, unknown>> };
+    const data = JSON.parse(json) as { on?: unknown; by?: unknown; ro?: unknown; r?: Record<string, Record<string, unknown>> };
     if (!data || typeof data !== "object" || !data.r || typeof data.r !== "object") return empty;
     const ids = new Set(Object.keys(data.r).filter(isSkillId));
     const long: Record<string, unknown> = {};
@@ -181,6 +223,7 @@ export function parseSkillRatings(json: string): StoredSkillRatings {
     }
     return {
       ratings: cleanSkillRatings(long, ids),
+      roles: cleanRoles(data.ro),
       updatedOn: typeof data.on === "string" ? data.on : "",
       updatedBy: data.by === "member" || data.by === "team" ? data.by : "",
     };

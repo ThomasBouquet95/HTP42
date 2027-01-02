@@ -26,7 +26,7 @@ export default async function AdminMemberSkillsPage({ params }: { params: Promis
       <Link href="/admin/skills" className="text-xs font-medium text-brand-700 hover:underline">
         ← Skills
       </Link>
-      <PageHeader className="mt-2" title={`Skills of ${name}`} subtitle={`· ${member.memberCode}${member.title ? ` · ${member.title}` : ""}`} />
+      <PageHeader className="mt-2" title={`Roles and skills of ${name}`} subtitle={`· ${member.memberCode}${member.title ? ` · ${member.title}` : ""}`} />
       {access.canEdit ? (
         <>
           <p className="-mt-2 mb-4 max-w-3xl text-xs text-slate-500">
@@ -37,6 +37,7 @@ export default async function AdminMemberSkillsPage({ params }: { params: Promis
           <SkillRatingsEditor
             catalog={catalog}
             initial={stored.ratings}
+            initialRoles={stored.roles}
             initialUpdatedOn={stored.updatedOn}
             saveUrl={`/api/admin/members/${id}/skill-ratings`}
           />

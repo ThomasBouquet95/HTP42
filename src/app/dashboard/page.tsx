@@ -193,7 +193,7 @@ export default async function DashboardHomePage() {
           className="mt-3 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-2 text-xs text-slate-700 transition-colors hover:bg-brand-50"
         >
           <span className="min-w-0 flex-1">
-            <span className="font-semibold text-slate-900">Tell us your skills.</span> Rate them once so we can match you to the right missions.
+            <span className="font-semibold text-slate-900">Tell us your roles and skills.</span> Pick your roles and rate your skills once, so we can match you to the right missions.
           </span>
           <span className="shrink-0 font-medium text-brand-700">Rate my skills →</span>
         </Link>

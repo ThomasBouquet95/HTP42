@@ -6,7 +6,10 @@ import { saveSkillRatings } from "@/lib/skill-ratings-server";
 
 export const runtime = "nodejs";
 
-const schema = z.object({ ratings: z.record(z.string().max(16), z.unknown()) });
+const schema = z.object({
+  ratings: z.record(z.string().max(16), z.unknown()),
+  roles: z.array(z.string().max(80)).max(40).default([]),
+});
 
 // A signed-in user saves their own ratings on the skills framework. Open to
 // every role; it only ever writes the caller's own record.
@@ -16,7 +19,7 @@ export async function PUT(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: zodMessage(parsed.error) }, { status: 400 });
   try {
-    return NextResponse.json(await saveSkillRatings(session.sub, parsed.data.ratings, "member"));
+    return NextResponse.json(await saveSkillRatings(session.sub, parsed.data.ratings, parsed.data.roles, "member"));
   } catch (e) {
     return apiError(e, "save your skills");
   }

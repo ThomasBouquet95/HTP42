@@ -30,6 +30,7 @@ export type MemberSkillsRow = {
   level: string;
   rated: number;
   strong: number;
+  roles: string[];
   topDomains: string[];
   updatedOn: string;
   updatedBy: "member" | "team" | "";
@@ -72,15 +73,15 @@ export function SkillsAdminClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const withRatings = members.filter((m) => m.rated > 0).length;
+  const withRatings = members.filter((m) => m.rated > 0 || m.roles.length > 0).length;
   const activeCount = catalog.filter((s) => s.status === "Active").length;
 
   const shownMembers = useMemo(() => {
     const q = memberQuery.trim().toLowerCase();
     return members.filter(
       (m) =>
-        (!missingOnly || m.rated === 0) &&
-        (!q || [m.name, m.code, m.title, ...m.topDomains].some((v) => v.toLowerCase().includes(q))),
+        (!missingOnly || (m.rated === 0 && m.roles.length === 0)) &&
+        (!q || [m.name, m.code, m.title, ...m.roles, ...m.topDomains].some((v) => v.toLowerCase().includes(q))),
     );
   }, [members, memberQuery, missingOnly]);
 
@@ -138,7 +139,7 @@ export function SkillsAdminClient({
     <>
       <PageHeader
         title="Skills"
-        subtitle={`· ${withRatings} of ${members.length} members have rated their skills · ${activeCount} skills in the catalog`}
+        subtitle={`· ${withRatings} of ${members.length} members have filled in roles or skills · ${activeCount} skills in the catalog`}
         actions={
           canEdit && view === "catalog" ? (
             <Button
@@ -175,7 +176,7 @@ export function SkillsAdminClient({
               type="search"
               value={memberQuery}
               onChange={(e) => setMemberQuery(e.target.value)}
-              placeholder="Search a member"
+              placeholder="Search a member or a role"
               aria-label="Search a member"
               className={`${INPUT} w-full sm:w-64`}
             />
@@ -199,7 +200,7 @@ export function SkillsAdminClient({
                   <th className={`${TH} pl-4`}>Member</th>
                   <th className={`${TH} text-right`}>Rated</th>
                   <th className={`${TH} text-right`}>At level 3+</th>
-                  <th className={`${TH} hidden md:table-cell`}>Main domains</th>
+                  <th className={`${TH} hidden md:table-cell`}>Roles and main domains</th>
                   <th className={`${TH} hidden sm:table-cell`}>Last saved</th>
                   <th className={TH}><span className="sr-only">Actions</span></th>
                 </tr>
@@ -224,7 +225,10 @@ export function SkillsAdminClient({
                       </td>
                       <td className={`${TD} text-right tabular-nums ${m.rated ? "text-slate-900" : "text-slate-400"}`}>{m.rated || "—"}</td>
                       <td className={`${TD} text-right tabular-nums ${m.strong ? "text-slate-900" : "text-slate-400"}`}>{m.strong || "—"}</td>
-                      <td className={`${TD} hidden max-w-xs text-slate-600 md:table-cell`}>{m.topDomains.join(", ") || <span className="text-slate-400">—</span>}</td>
+                      <td className={`${TD} hidden max-w-xs text-slate-600 md:table-cell`}>
+                        {m.roles.length ? <div className="font-medium text-slate-800">{m.roles.join(", ")}</div> : null}
+                        {m.topDomains.join(", ") || (m.roles.length ? null : <span className="text-slate-400">—</span>)}
+                      </td>
                       <td className={`${TD} hidden whitespace-nowrap text-slate-600 sm:table-cell`}>
                         {m.updatedOn ? (
                           <>
@@ -232,7 +236,7 @@ export function SkillsAdminClient({
                             {m.updatedBy === "team" ? <span className="text-slate-400"> · by the team</span> : null}
                           </>
                         ) : (
-                          <span className="text-amber-700">Not rated yet</span>
+                          <span className="text-amber-700">Nothing yet</span>
                         )}
                       </td>
                       <td className={`${TD} whitespace-nowrap text-right`}>

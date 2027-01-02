@@ -7,6 +7,8 @@ import {
   INTEREST,
   LANGUAGE_LEVELS,
   LAST_USED,
+  ROLE_PROFILES,
+  roleSkillLevels,
   MAX_SKILL_EVIDENCE,
   MAX_SKILL_YEARS,
   SKILL_DOMAINS,
@@ -34,18 +36,25 @@ const FIELD =
 export function SkillRatingsEditor({
   catalog,
   initial,
+  initialRoles,
   initialUpdatedOn,
   saveUrl,
 }: {
   catalog: CatalogSkill[];
   initial: SkillRatings;
+  initialRoles: string[];
   initialUpdatedOn: string;
   saveUrl: string;
 }) {
   const [ratings, setRatings] = useState<SkillRatings>(initial);
   const [saved, setSaved] = useState<SkillRatings>(initial);
   const [updatedOn, setUpdatedOn] = useState(initialUpdatedOn);
-  const [view, setView] = useState<string>("all"); // "all" | "rated" | domain code
+  const [roles, setRoles] = useState<string[]>(initialRoles);
+  const [savedRoles, setSavedRoles] = useState<string[]>(initialRoles);
+  // "all" | "roles" (core skills of the chosen roles) | "rated" | domain code
+  const [view, setView] = useState<string>(initialRoles.length ? "roles" : "all");
+  const expected = useMemo(() => roleSkillLevels(roles), [roles]);
+  const rolesChanged = roles.length !== savedRoles.length || roles.some((r) => !savedRoles.includes(r));
   const [query, setQuery] = useState("");
   const [details, setDetails] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -63,13 +72,23 @@ export function SkillRatingsEditor({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-  const folding = phone && view !== "rated" && !query.trim();
+  const folding = phone && view !== "rated" && view !== "roles" && !query.trim();
+  const toggleRole = (name: string) => {
+    setJustSaved(false);
+    setError("");
+    const on = !roles.includes(name);
+    setRoles((prev) => (on ? ROLE_PROFILES.map((r) => r.name).filter((n) => n === name || prev.includes(n)) : prev.filter((n) => n !== name)));
+    // Picking a role brings up its core skills; dropping the last one goes back.
+    if (on) setView("roles");
+    else if (roles.length === 1 && view === "roles") setView("all");
+  };
+  const roleSkillsRated = [...expected.keys()].filter((id) => ratings[id]).length;
 
   const ratedCount = Object.keys(ratings).length;
   const changes = useMemo(() => {
     const ids = new Set([...Object.keys(ratings), ...Object.keys(saved)]);
-    return [...ids].filter((id) => !sameRating(ratings[id], saved[id])).length;
-  }, [ratings, saved]);
+    return [...ids].filter((id) => !sameRating(ratings[id], saved[id])).length + (rolesChanged ? 1 : 0);
+  }, [ratings, saved, rolesChanged]);
 
   // Leaving with unsaved ratings asks first.
   useEffect(() => {
@@ -98,7 +117,15 @@ export function SkillRatingsEditor({
     const out: { key: string; domain: string; category: string; skills: CatalogSkill[] }[] = [];
     for (const s of catalog) {
       if (s.status === "Retired" && !ratings[s.id] && !saved[s.id]) continue;
-      if (view === "rated" ? !ratings[s.id] && !saved[s.id] : view !== "all" && s.domain !== view) continue;
+      if (
+        view === "rated"
+          ? !ratings[s.id] && !saved[s.id]
+          : view === "roles"
+            ? !expected.has(s.id)
+            : view !== "all" && s.domain !== view
+      ) {
+        continue;
+      }
       if (
         terms.length &&
         !searchMember(
@@ -121,7 +148,7 @@ export function SkillRatingsEditor({
     }
     return out;
     // `saved` keeps a skill on screen after its rating is cleared, until saved.
-  }, [catalog, ratings, saved, view, query]);
+  }, [catalog, ratings, saved, view, query, expected]);
   const shownCount = groups.reduce((n, g) => n + g.skills.length, 0);
 
   const touch = () => {
@@ -158,12 +185,14 @@ export function SkillRatingsEditor({
       const res = await fetch(saveUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ratings }),
+        body: JSON.stringify({ ratings, roles }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not save the skills.");
       setRatings(data.ratings);
       setSaved(data.ratings);
+      setRoles(data.roles ?? []);
+      setSavedRoles(data.roles ?? []);
       setUpdatedOn(data.updatedOn);
       setJustSaved(true);
     } catch (e) {
@@ -174,6 +203,7 @@ export function SkillRatingsEditor({
   }
 
   const views = [
+    ...(roles.length ? [{ value: "roles", label: "Skills for my roles", count: `${roleSkillsRated}/${expected.size}` }] : []),
     { value: "all", label: "All domains", count: `${ratedCount}` },
     { value: "rated", label: "Rated skills only", count: `${ratedCount}` },
     ...SKILL_DOMAINS.filter((d) => countByDomain.has(d.code)).map((d) => ({
@@ -185,6 +215,48 @@ export function SkillRatingsEditor({
 
   return (
     <div>
+      {/* Step 1: the roles. Step 2, below: the skills. */}
+      <section className="mb-5 rounded-lg border border-slate-200 bg-white px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-900">
+          <StepMark n={1} /> Roles you can take
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Pick every role you could be staffed on. Each role brings up its core skills to rate first.
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Roles you can take">
+          {ROLE_PROFILES.map((r) => {
+            const on = roles.includes(r.name);
+            return (
+              <button
+                key={r.name}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleRole(r.name)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:min-h-0 ${
+                  on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 hover:text-brand-700"
+                }`}
+              >
+                {on ? (
+                  <svg viewBox="0 0 20 20" width="12" height="12" className="shrink-0" aria-hidden>
+                    <path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : null}
+                {r.name}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <h2 className="mb-1 text-sm font-semibold text-slate-900">
+        <StepMark n={2} /> Your skills
+      </h2>
+      <p className="mb-3 text-xs text-slate-500">
+        {roles.length
+          ? `Start with the ${expected.size} core skills of your role${roles.length === 1 ? "" : "s"}, then add anything else you have from the other domains.`
+          : "Click a number to rate a skill. Rate only what you have and leave the rest."}
+      </p>
+
       {/* The scale, always in view on wide screens, folded away on small ones. */}
       <details className="group mb-4 rounded-lg border border-slate-200 bg-white lg:hidden">
         <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
@@ -219,7 +291,7 @@ export function SkillRatingsEditor({
         <nav aria-label="Domains" className="hidden w-60 shrink-0 lg:sticky lg:top-4 lg:block">
           <ul className="space-y-0.5">
             {views.map((v, i) => (
-              <li key={v.value} className={i === 2 ? "mt-2 border-t border-slate-200 pt-2" : ""}>
+              <li key={v.value} className={i === (roles.length ? 3 : 2) ? "mt-2 border-t border-slate-200 pt-2" : ""}>
                 <button
                   type="button"
                   aria-current={view === v.value}
@@ -268,7 +340,7 @@ export function SkillRatingsEditor({
 
           {groups.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-xs text-slate-500">
-              {view === "rated" && !query ? "No skill rated yet. Pick a domain and rate the skills you have." : "No skill matches."}
+              {view === "rated" && !query ? "No skill rated yet. Pick a role or a domain and rate the skills you have." : "No skill matches."}
             </div>
           ) : (
             <div className="space-y-3">
@@ -326,6 +398,11 @@ export function SkillRatingsEditor({
                                 {s.status === "Retired" ? <span className="ml-1.5 font-normal text-slate-400">(retired)</span> : null}
                               </div>
                               {s.description && g.domain !== "LNG" ? <div className="text-[11px] leading-snug text-slate-500">{s.description}</div> : null}
+                              {expected.has(s.id) ? (
+                                <div className={`text-[11px] leading-snug ${r && r.level >= expected.get(s.id)! ? "text-emerald-700" : "text-amber-700"}`}>
+                                  Core skill of your role{roles.length === 1 ? "" : "s"} · clients expect level {expected.get(s.id)} or above
+                                </div>
+                              ) : null}
                             </div>
                             <div className="flex min-w-0 items-center gap-2 sm:shrink-0">
                               <div className="flex shrink-0 gap-1" role="group" aria-label={`Level for ${s.name}`}>
@@ -428,14 +505,16 @@ export function SkillRatingsEditor({
                   : justSaved
                     ? "Saved. Thank you."
                     : updatedOn
-                      ? `${ratedCount} skill${ratedCount === 1 ? "" : "s"} rated · last saved ${formatHumanDate(updatedOn)}`
-                      : "Click a number to rate a skill. Rate only what you have; leave the rest."}
+                      ? `${roles.length} role${roles.length === 1 ? "" : "s"} · ${ratedCount} skill${ratedCount === 1 ? "" : "s"} rated · saved ${formatHumanDate(updatedOn)}`
+                      : "Pick your roles, then click a number to rate a skill."}
             </span>
             {changes > 0 ? (
               <button
                 type="button"
                 onClick={() => {
                   setRatings(saved);
+                  setRoles(savedRoles);
+                  if (savedRoles.length === 0 && view === "roles") setView("all");
                   touch();
                 }}
                 disabled={busy}
@@ -456,6 +535,14 @@ export function SkillRatingsEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+function StepMark({ n }: { n: number }) {
+  return (
+    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 align-[-3px] text-[11px] font-semibold tabular-nums text-white">
+      {n}
+    </span>
   );
 }
 

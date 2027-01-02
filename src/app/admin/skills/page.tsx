@@ -42,6 +42,7 @@ export default async function AdminSkillsPage() {
       level: m.networkLevel || "Guest",
       rated,
       strong,
+      roles: stored.roles,
       topDomains: SKILL_DOMAINS.filter((d) => perDomain.has(d.code))
         .sort((a, b) => perDomain.get(b.code)! - perDomain.get(a.code)!)
         .slice(0, 3)

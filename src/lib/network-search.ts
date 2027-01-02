@@ -26,6 +26,7 @@ export type SearchableMember = {
 export function searchNetworkMember(
   m: SearchableMember,
   ratings: SkillRatings,
+  roles: string[],
   projects: { code: string; name: string }[],
   terms: string[],
   catalogById: ReadonlyMap<string, CatalogSkill>,
@@ -41,6 +42,7 @@ export function searchNetworkMember(
     [
       { label: "", text: m.fullName, weight: 10 },
       { label: "", text: m.memberCode, weight: 10 },
+      ...roles.map((r) => ({ label: "Role", text: r, weight: 9 })),
       ...skillFields,
       ...m.skills.map((s) => ({ label: "Skill", text: s, weight: 8 })),
       { label: "Title", text: m.title, weight: 6 },
